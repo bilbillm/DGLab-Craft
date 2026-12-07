@@ -2,6 +2,7 @@ package com.lumoren.dglabcraft.gui;
 
 import com.lumoren.dglabcraft.config.DGLabConfig;
 import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -66,7 +67,7 @@ public class OverlayEditScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x();
         double mouseY = event.y();
-        if (event.button() == 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             OverlayLayout.Rect waveformRect = DGLabCraftHUD.waveformRect(this.width, this.height);
             OverlayLayout.Rect hudRect = DGLabCraftHUD.hudRect(this.width, this.height);
             if (waveformRect.contains(mouseX, mouseY)) {
@@ -83,7 +84,7 @@ public class OverlayEditScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        if (event.button() == 0 && this.dragTarget != DragTarget.NONE) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && this.dragTarget != DragTarget.NONE) {
             saveDraggedPosition(event.x(), event.y());
             return true;
         }
@@ -92,7 +93,7 @@ public class OverlayEditScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (event.button() == 0 && this.dragTarget != DragTarget.NONE) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && this.dragTarget != DragTarget.NONE) {
             saveDraggedPosition(event.x(), event.y());
             this.dragTarget = DragTarget.NONE;
             this.resizeHandle = OverlayLayout.ResizeHandle.NONE;

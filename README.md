@@ -1,17 +1,17 @@
-# DGLab Craft — Minecraft 26.2 Fabric
+# DGLab Craft — Minecraft 26.3 Fabric
 
 [English](README_EN.md) · [GitHub Releases](https://github.com/bilbillm/DGLab-Craft/releases) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/dglab-craft)
 
 将 Minecraft 的受伤、低血量和环境变化转换为 DG-LAB 反馈。
 
-- 分支：`26.2-Fabric`
+- 分支：`26.3-Fabric`
 - 模组：`1.1.4`
-- 游戏：Minecraft `26.2` / Fabric 0.19.3 / Fabric API 0.155.2+26.2 / Java `25`
+- 游戏：Minecraft `26.3` / Fabric 0.19.5 / Fabric API 0.166.0+26.3 / Java `25`
 
 ## 安装
 
-1. 下载 [本分支的 1.1.4 发布包](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-26.2-Fabric)，选择 `DGLabCraft-26.2-1.1.4-Fabric.jar`，不要下载源码压缩包。
-2. 安装与游戏版本完全匹配的 Fabric。 将 Fabric API `0.155.2+26.2` 一并放入 `mods`。
+1. 从本分支源码构建，选择 `build/libs/DGLabCraft-26.3-1.1.4-Fabric.jar`。
+2. 安装与游戏版本完全匹配的 Fabric。 将 Fabric API `0.166.0+26.3` 一并放入 `mods`。
 3. 将模组放入该游戏实例的 `mods` 文件夹。不同 MC 版本和加载器的 JAR 不可混装；删除旧版重复包。
 4. 启动游戏、进入世界，在控制设置中确认“打开 DGLab Craft 设置”的绑定（默认 `K`）。
 
@@ -62,14 +62,14 @@
 | 26.1.1 | — | [1.1.2](https://github.com/bilbillm/DGLab-Craft/releases) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-26.1.1-Fabric) |
 | 26.1.2 | — | [1.1.2](https://github.com/bilbillm/DGLab-Craft/releases) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-26.1.2-Fabric) |
 | 26.2 | — | [1.1.2](https://github.com/bilbillm/DGLab-Craft/releases) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-26.2-Fabric) |
+| 26.3 | — | — | 本分支（源码构建） |
 
 
 ## 构建
 
 ```powershell
-git clone -b 26.2-Fabric https://github.com/bilbillm/DGLab-Craft.git
-cd DGLab-Craft
+# 在本分支检出目录运行下列命令：
 ./gradlew build
 ```
 
-构建启动 JDK：`25`。产物在 `build/libs/`，选择完整可安装 JAR。发布前执行 `scripts/release-check.ps1 -Tag v1.1.4-26.2-Fabric -RequireBuiltJar -SkipGitHubReleaseCheck`；发布后执行 `scripts/release-postcheck.ps1`。源码许可为 GPL-3.0。
+构建启动 JDK：`25`。产物在 `build/libs/`，选择完整可安装 JAR。发布前执行 `scripts/release-check.ps1 -Tag v1.1.4-26.3-Fabric -RequireBuiltJar -SkipGitHubReleaseCheck`；发布后执行 `scripts/release-postcheck.ps1`。源码许可为 GPL-3.0。
