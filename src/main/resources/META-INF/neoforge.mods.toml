@@ -14,14 +14,14 @@ description="${mod_description}"
 
 [[dependencies.dglabcraft]]
 modId="neoforge"
-mandatory=true
+type="required"
 versionRange="${loader_version_range}"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.dglabcraft]]
 modId="minecraft"
-mandatory=true
+type="required"
 versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"
