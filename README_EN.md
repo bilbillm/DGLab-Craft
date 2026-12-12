@@ -6,35 +6,25 @@
 
 Haptic feedback for damage, low health and environmental events.
 
-- Branch: `1.20.1-Forge`; mod version: `1.1.1`.
-- Runtime: Minecraft `1.20.1`, Forge 47.2.0+, Java `17`.
-- Download: [DGLabCraft-1.20.1-1.1.1.jar](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.1). Download the JAR, not a source archive.
+## 1.2.0-beta.2 · Client beta
 
-## Installation and connection
+Minecraft Java Edition 1.20.1, Forge 47.2.0 and Java 17. Multiplayer servers do not need this mod.
 
-1. Install Forge 47.2.0+ for Minecraft 1.20.1. Fabric API is not required.
-2. Put `DGLabCraft-1.20.1-1.1.1.jar` in the selected instance's `mods` directory. Remove duplicate old versions.
-3. Enter a world and open DGLab Craft with its configured key (default `K`). Only the client needs the device-control mod; a normal multiplayer server does not.
-4. Keep the phone and game client on the same LAN. Scan the in-game QR code using SOCKET control in DGLab App 3.x. The public game-server/FRP address is not the device endpoint.
-5. For connection failures, check Java firewall access, port `8877`, network isolation, and virtual adapters. Set the client's real LAN IPv4 in connection settings when necessary. Opening the QR image/folder remains available as a fallback.
+1. Close the game. Replace the old mod in your instance’s `mods` directory with `DGLabCraft-1.20.1-1.2.0-beta.2.jar`.
+2. Enter a world and press `K`, or open the DGLab Craft configuration page in Forge’s Mods list.
+3. Scan the in-game code with SOCKET Control in the DG-LAB app. Confirm the device and channel limits in the app, then return to the game.
 
-## Compatibility
+The [official DG-LAB relay](https://github.com/dungeonlab-open/dglab-kit) carries control messages over the Internet. The phone and computer may use different networks. No inbound port is required. If a new code appears after reconnection, scan it again.
 
-| Target | Status |
-| --- | --- |
-| DG-LAB 3.0 hardware with DGLab App 3.x SOCKET control | Supported route |
-| DGLab App 4.0 | Not implemented |
-| DG-LAB 2.0 / other hardware brands | Unverified |
-| Bedrock / NetEase editions | Unsupported |
-| Android FCL/Pojav Java launchers | Community reports only; no full mobile validation |
+This build uses the single-app V3 protocol. The [iOS 4.2.3 release notes](https://apps.apple.com/us/app/dg-lab-4-0/id6741622647) document backward compatibility with 3.x SOCKET Control. Hardware and mobile OS combinations still require real-device testing.
 
-Remote damage feedback observes actual client health changes. Exact damage types that are not synchronized by the server are inferred locally; arbitrary modded sources may fall back to a generic waveform.
+## Feedback and connection options
 
-## Troubleshooting
+Press `K` after pairing for settings, or open Feedback and display from Advanced before pairing. An unknown or zero limit mutes that channel. A zero event multiplier disables that source. With sync off, damage uses A and heartbeat and environment use B. HUD levels represent commands submitted locally. Remote damage types may be inferred from local state.
 
-Check Controls for key conflicts, the selected instance's loader/API, and duplicate JARs. Include MC, loader, mod, Java and App versions, launcher, game mode and `latest.log` when reporting problems. Use the runtime Java listed above rather than downgrading all versions to Java 17.
+For offline use, select LAN in Advanced. Both devices need to reach each other on the local network. If port `8877` is busy, the mod picks another. Manual IPv4 selection and image export are available under LAN settings.
 
-Set the heartbeat threshold to `0` to disable heartbeat. Disable the corresponding environment multipliers for damage-only feedback. Waveform preview is available; the custom waveform editor/import UI is still pending.
+The following table lists earlier public releases. This beta is for Forge 1.20.1 only.
 
 ## Versions
 
@@ -57,7 +47,8 @@ Set the heartbeat threshold to `0` to disable heartbeat. Disable the correspondi
 | 26.1.2 | — | [1.1.2](https://github.com/bilbillm/DGLab-Craft/releases) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-26.1.2-Fabric) |
 | 26.2 | — | [1.1.2](https://github.com/bilbillm/DGLab-Craft/releases) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-26.2-Fabric) |
 
-
 ## Build
 
-Use JDK `17` to launch Gradle, then run `./gradlew build`. Installable artifacts are in `build/libs/`. This branch is licensed under GPL-3.0.
+With JDK 17 installed, run `./gradlew build`. The mod in `build/libs/` includes the feedback core. Run `./gradlew -p feedback-core test` to test it independently. The optional `./gradlew relaySmoke` uses two simulated clients on the official relay and sends only clear and zero-strength commands.
+
+[Architecture and validation](docs/architecture.md) · GPL-3.0

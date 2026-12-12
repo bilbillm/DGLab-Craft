@@ -1,0 +1,10 @@
+plugins { id 'java-library' }
+
+group = 'com.lumoren.dglabcraft'
+version = '1.0.0'
+repositories { mavenCentral() }
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+compileJava.options.release = 8
+dependencies { testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2' }
+test { useJUnitPlatform() }

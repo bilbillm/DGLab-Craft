@@ -29,8 +29,6 @@ public class QRCodeGenerator {
     private static final int QR_SIZE = 400;
     private static final String QR_FILE_NAME = "dglab-qrcode.png";
 
-    private static File qrCodeFile = null;
-
     /** Shared encoder for the in-game texture and the optional PNG export. No filesystem access. */
     public static BitMatrix createMatrix(String content) throws WriterException {
         Map<EncodeHintType, Object> hints = new HashMap<>();
@@ -47,16 +45,6 @@ public class QRCodeGenerator {
      */
     public static File generateQRCode(String content) {
         try {
-            // 创建 QR 码写入器
-            QRCodeWriter qrCodeWriter = new QRCodeWriter();
-
-            // 设置编码参数
-            Map<EncodeHintType, Object> hints = new HashMap<>();
-            hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
-            hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.H);
-            hints.put(EncodeHintType.MARGIN, 2);
-
-            // 生成 BitMatrix
             BitMatrix bitMatrix = createMatrix(content);
 
             // 创建图片
@@ -84,8 +72,8 @@ public class QRCodeGenerator {
             File gameDir = mc.gameDirectory;
 
             // 保存图片
-            qrCodeFile = new File(gameDir, QR_FILE_NAME);
-            ImageIO.write(image, "png", qrCodeFile);
+            File qrCodeFile = new File(gameDir, QR_FILE_NAME);
+            if (!ImageIO.write(image, "png", qrCodeFile)) return null;
 
             LOGGER.info("二维码图片已生成: " + qrCodeFile.getAbsolutePath());
             return qrCodeFile;
@@ -94,13 +82,5 @@ public class QRCodeGenerator {
             LOGGER.error("生成二维码图片失败: " + e.getMessage());
             return null;
         }
-    }
-
-    /**
-     * 获取二维码图片文件
-     * @return 二维码图片文件，如果不存在则返回 null
-     */
-    public static File getQrCodeFile() {
-        return qrCodeFile;
     }
 }

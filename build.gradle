@@ -2,9 +2,10 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
-    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+    id 'net.minecraftforge.gradle' version '6.0.54'
 }
 
+evaluationDependsOn(':feedback-core')
 version = mod_version
 group = 'com.lumoren.dglabcraft'
 
@@ -127,6 +128,7 @@ repositories {
 }
 
 dependencies {
+    implementation project(':feedback-core')
     // Specify the version of Minecraft to use.
     // Any artifact can be supplied so long as it has a "userdev" classifier artifact and is a compatible patcher artifact.
     // The "userdev" classifier will be requested and setup by ForgeGradle.
@@ -141,8 +143,14 @@ dependencies {
     }
 
     // 指示 Forge 打包进 jar 内部的声明
-    jarJar(group: 'org.java-websocket', name: 'Java-WebSocket', version: '[1.5.4, 2.0)')
-    jarJar(group: 'com.google.zxing', name: 'core', version: '[3.5.1, 4.0)')
+    jarJar(group: 'org.java-websocket', name: 'Java-WebSocket', version: '[1.5.4, 2.0)') {
+        transitive = false
+        exclude group: 'org.slf4j', module: 'slf4j-api'
+        jarJar.pin(it, '1.5.4')
+    }
+    jarJar(group: 'com.google.zxing', name: 'core', version: '[3.5.1, 4.0)') {
+        jarJar.pin(it, '3.5.1')
+    }
 
     // Real mod deobf dependency examples - these get remapped to your current mappings
     // compileOnly fg.deobf("mezz.jei:jei-${mc_version}:${jei_version}:api") // Adds JEI API as a compile dependency
@@ -160,6 +168,12 @@ dependencies {
 
     // 测试框架
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+}
+
+// Keep resolved files in lockstep with the versions pinned in Forge's jar-in-jar metadata.
+configurations.jarJar {
+    transitive = false
+    resolutionStrategy.force 'org.java-websocket:Java-WebSocket:1.5.4', 'com.google.zxing:core:3.5.1'
 }
 
 test {
@@ -189,6 +203,13 @@ tasks.named('processResources', ProcessResources).configure {
 
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
         expand replaceProperties + [project: project]
+    }
+}
+
+// Include the same dependency-free classes in dev, slim and distributable builds.
+['jar', 'jarJar'].each { taskName ->
+    tasks.named(taskName) {
+        from(project(':feedback-core').sourceSets.main.output)
     }
 }
 
@@ -245,5 +266,34 @@ build.finalizedBy removeSlimJars
 // 确保 jarJar 任务启用
 tasks.named('jarJar') {
     enabled = true
+    eachFile { item ->
+        if (item.name.startsWith('slf4j-api-') && item.name.endsWith('.jar')) item.exclude()
+    }
     archiveClassifier = ''
 }
+
+// Check the actual remapped player artifact, not just the development classpath.
+tasks.register('verifyModJar') {
+    dependsOn 'reobfJarJar'
+    doLast {
+        def artifact = tasks.named('jarJar').get().archiveFile.get().asFile
+        new java.util.zip.ZipFile(artifact).withCloseable { jar ->
+            def root = 'com/lumoren/dglabcraft/'
+            def bytes = { path ->
+                def entry = jar.getEntry(path)
+                if (!entry) throw new GradleException("Missing entry: $path")
+                jar.getInputStream(entry).bytes
+            }
+            def metadata = new groovy.json.JsonSlurper().parse(bytes('META-INF/jarjar/metadata.json'))
+            def dependencies = metadata.jars.collect { it.path }.toSet()
+            def nested = jar.entries().toList().findAll { it.name.endsWith('.jar') }*.name.toSet()
+            assert dependencies == nested
+            assert dependencies == ['META-INF/jarjar/Java-WebSocket-1.5.4.jar', 'META-INF/jarjar/core-3.5.1.jar'] as Set
+            assert new String(bytes('META-INF/mods.toml'), 'UTF-8').contains("version=\"$mod_version\"")
+            assert bytes(root + 'feedback/FeedbackEngine.class')[7] == 52
+            assert bytes(root + 'events/ClientFeedback.class')[7] == 61
+            assert jar.getEntry(root + 'network/WebSocketServerManager.class') == null
+        }
+    }
+}
+build.dependsOn 'verifyModJar'

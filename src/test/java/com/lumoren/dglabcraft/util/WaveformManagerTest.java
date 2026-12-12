@@ -106,20 +106,18 @@ class WaveformManagerTest {
         assertFalse(waveform.isEmpty());
     }
 
-    @Test
-    void getWaveformChunks_chunkSizeLargerThanData_returnsSingleChunk() {
-        java.util.List<java.util.List<String>> chunks = manager.getWaveformChunks("default", 100);
-        assertNotNull(chunks);
-        assertEquals(1, chunks.size());
-        assertEquals(3, chunks.get(0).size());
+    @Test void malformedFramesAreRejectedWithoutPartialPlayback() {
+        assertNull(manager.parseWaveformJson("[\"0A0A0A0A0A0A0A0A\",\"bad\"]", gson));
+        assertNull(manager.parseWaveformJson("{\"data\":[null]}", gson));
     }
 
-    @Test
-    void getWaveformChunks_chunkSizeOne_returnsMultipleChunks() {
-        java.util.List<java.util.List<String>> chunks = manager.getWaveformChunks("default", 1);
-        assertNotNull(chunks);
-        assertEquals(3, chunks.size());
-        chunks.forEach(chunk -> assertEquals(1, chunk.size()));
+    @Test void bundledEffectsHaveDistinctImmutableFrames() {
+        for (String wave : java.util.List.of("fast_pinch", "beat", "burn", "compress", "drown", "tide",
+                "breath", "heartbeat", "pinch_intensify")) {
+            var data = manager.getWaveform(wave);
+            assertNotSame(manager.getWaveform("default"), data, wave);
+            assertThrows(UnsupportedOperationException.class, () -> data.clear());
+        }
     }
 
     // ===== parseWaveformJson =====

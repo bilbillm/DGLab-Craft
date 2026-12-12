@@ -3,19 +3,14 @@ package com.lumoren.dglabcraft.config;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * 测试 ModConfig 中的纯函数逻辑。
- * 注意：ForgeConfigSpec.ConfigValue 需要 Forge 加载才能工作，
- * 这里通过反射直接测试 getEffectiveMaxIntensity 的算法等价逻辑。
- */
 class ModConfigTest {
-
-    /**
-     * 等价于 getEffectiveMaxIntensity 的纯函数实现：
-     * appMaxStrength × MAX_INTENSITY_PERCENTAGE / 100
-     */
-    private static int computeEffectiveMax(int appMaxStrength, int percentage) {
-        return appMaxStrength * percentage / 100;
+    @org.junit.jupiter.api.BeforeEach void setup() {
+        ModConfig.SPEC.setConfig(com.electronwill.nightconfig.core.CommentedConfig.inMemory());
+    }
+    @org.junit.jupiter.api.AfterEach void cleanup() { ModConfig.SPEC.setConfig(null); }
+    private int computeEffectiveMax(int appMaxStrength, int percentage) {
+        ModConfig.MAX_INTENSITY_PERCENTAGE.set((double) percentage);
+        return ModConfig.getEffectiveMaxIntensity(appMaxStrength);
     }
 
     @Test
@@ -52,5 +47,28 @@ class ModConfigTest {
         assertEquals(9, computeEffectiveMax(30, 33));
         // appMaxStrength=5, percentage=20 → 5*20/100 = 1
         assertEquals(1, computeEffectiveMax(5, 20));
+    }
+
+    @Test void allDamageControlsUseTheirOwnConfigAndResetWithoutTouchingConnection() {
+        ModConfig.WS_RELAY_ENABLED.set(false);
+        ModConfig.WS_PORT.set(9922);
+        int count = 0;
+        for (var group : FeedbackSettings.GROUPS) {
+            if (group.percent()) continue;
+            for (var setting : group.entries()) {
+                String source = com.lumoren.dglabcraft.feedback.DamageTypes.normalize(
+                        setting.value().getPath().get(1));
+                assertNotEquals("default", com.lumoren.dglabcraft.feedback.DamageTypes.waveform(source), source);
+                setting.value().set(0.0);
+                assertEquals(0, FeedbackSettings.damageMultiplier(source), source);
+                setting.value().set(1.5);
+                count++;
+            }
+        }
+        assertEquals(25, count);
+        FeedbackSettings.reset();
+        assertEquals(1.0, FeedbackSettings.damageMultiplier("dragonBreath"));
+        assertFalse(ModConfig.WS_RELAY_ENABLED.get());
+        assertEquals(9922, ModConfig.WS_PORT.get());
     }
 }

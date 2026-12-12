@@ -6,43 +6,30 @@
 
 将 Minecraft 的受伤、低血量和环境变化转换为 DG-LAB 反馈。
 
-- 分支：`1.20.1-Forge`
-- 模组：`1.1.1`
-- 游戏：Minecraft `1.20.1` / Forge 47.2.0+ / Java `17`
+## 1.2.0-beta.2 · 客户端测试版
 
-## 安装
+适用于 Minecraft Java 版 1.20.1、Forge 47.2.0 和 Java 17。联机时只需在玩家电脑上安装。
 
-1. 下载 [本分支的 1.1.1 发布包](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.1)，选择 `DGLabCraft-1.20.1-1.1.1.jar`，不要下载源码压缩包。
-2. 安装 Minecraft 1.20.1 对应的 Forge 47.2.0+。无需安装 Fabric API。
-3. 将模组放入该游戏实例的 `mods` 文件夹。不同 MC 版本和加载器的 JAR 不可混装；删除旧版重复包。
-4. 启动游戏、进入世界，在控制设置中确认“打开 DGLab Craft 设置”的绑定（默认 `K`）。
+1. 退出游戏，把 `DGLabCraft-1.20.1-1.2.0-beta.2.jar` 放进实例的 `mods` 文件夹，移走旧版同名模组。
+2. 进入世界后按 `K`，或在 Forge 模组列表中打开 DGLab Craft 的配置页。
+3. 在 DG-LAB App 的「SOCKET 控制」中扫描游戏内二维码。配对后，在 App 中确认设备连接和通道上限，返回游戏。
 
-模组安装在客户端；普通联机服务器无需安装设备控制模块。远程联机按客户端实际掉血触发；原版不向客户端同步的精确伤害来源会使用本地状态推断，不能保证所有模组伤害都被精确分类。
+默认通过 [DG-LAB 官方中继](https://github.com/dungeonlab-open/dglab-kit)传递控制消息。手机与电脑都要联网，可以使用不同网络。无需配置本机入站端口。掉线后模组自动重连，若出现新二维码，请重新扫描。
 
-## 设备与 App
+使用 App 3.x 的 SOCKET 控制协议。[iOS 版 4.2.3 更新记录](https://apps.apple.com/us/app/dg-lab-4-0/id6741622647)标明已加入旧协议兼容。不同系统和设备的组合仍需实测。此版本只配对一个 App，不提供原生 V4 多设备控制。
 
-| 项目 | 当前兼容情况 |
-| --- | --- |
-| DG-LAB 主机 3.0 + DGLab App 3.x SOCKET 控制 | 当前支持路线 |
-| DGLab App 4.0 | 尚未适配；不可把扫码失败直接归因于 Java |
-| 郊狼 2.0、其他品牌设备 | 未验证，不承诺兼容 |
-| 基岩版、网易版 | 不支持此 Java 模组 |
-| Android 上的 FCL/Pojav Java 启动器 | 社区有可用反馈；未完成移动端兼容验证 |
+## 反馈与显示
 
-## 连接
+- 配对后再按 `K` 打开设置。未配对时也可从扫码页的高级选项进入「反馈与显示设置」。
+- 全局上限是 App 各通道上限的百分比。上限为零或尚未收到上限时，该通道保持静默。伤害倍率为零可关闭对应伤害反馈，心跳阈值为零可关闭心跳。
+- 关闭同步后，A 负责伤害，B 负责心跳与环境。HUD 显示提交给连接的强度值，不代表设备已实际执行。
+- 远程服务器未同步的伤害类型由客户端根据血量和环境推断，可能归入普通伤害。
 
-1. 手机与运行游戏的电脑连接同一局域网。游戏服务器的公网地址、樱花 FRP 地址不是设备连接地址。
-2. 进入世界后按 `K`，打开“连接设置”，手机 DGLab App 3.x 使用 SOCKET 控制扫描游戏内二维码。
-3. 无法扫描时可刷新、打开二维码图片或打开图片目录。存在虚拟网卡时填写电脑真实的局域网 IPv4 地址，再刷新二维码。
-4. 默认 WebSocket 端口为 `8877`。检查 Java 的防火墙放行和该端口占用；公司/校园 Wi-Fi 的设备隔离也可能阻止手机访问电脑。
+## 局域网直连
 
-按键无反应时先检查加载器/API/JAR 是否匹配，再检查控制设置的冲突和输入法。报告问题时附 `latest.log`、启动器、MC/加载器/Java/模组版本、单人或联机及 App 版本。不要为所有版本统一降到 Java 17，应使用上表的游戏 Java。
+如需离线使用，在高级选项选择「局域网直连」。手机和电脑需在可互访的同一网络，默认端口 `8877` 被占用时会自动换端口。只有直连模式才需考虑本机防火墙、无线隔离和网卡选择。可在局域网设置中指定 IPv4 或导出当前二维码。
 
-## 反馈设置
-
-- 支持按伤害类型设置倍率、A/B 通道同步或分开、低血量心跳、环境反馈及 HUD/波形显示。
-- 关闭心跳请将心跳阈值设为 `0`；仅受伤模式还需将下界、末地、传送门及细雪相关环境倍率设为 `0`。
-- 波形预览已经提供；自定义波形编辑/导入界面尚未实现。
+下表列出各分支此前发布的版本。此测试包仅适用于 1.20.1 Forge。
 
 ## 版本与加载器
 
@@ -65,13 +52,8 @@
 | 26.1.2 | — | [1.1.2](https://github.com/bilbillm/DGLab-Craft/releases) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-26.1.2-Fabric) |
 | 26.2 | — | [1.1.2](https://github.com/bilbillm/DGLab-Craft/releases) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-26.2-Fabric) |
 
+## 构建与维护
 
-## 构建
+在当前分支安装 JDK 17 后执行 `./gradlew build`。成品在 `build/libs/`，反馈核心已随模组打包。单独验证核心可运行 `./gradlew -p feedback-core test`。运行 `./gradlew relaySmoke` 会连接官方中继，让两个模拟客户端配对并传递清空与零强度消息。
 
-```powershell
-git clone -b 1.20.1-Forge https://github.com/bilbillm/DGLab-Craft.git
-cd DGLab-Craft
-./gradlew build
-```
-
-构建启动 JDK：`17`。产物在 `build/libs/`，选择完整可安装 JAR。发布前执行 `scripts/release-check.ps1 -Tag v1.1.1 -RequireBuiltJar -SkipGitHubReleaseCheck`；发布后执行 `scripts/release-postcheck.ps1`。源码许可为 GPL-3.0。
+[架构与验证说明](docs/architecture.md) · [领域术语](CONTEXT.md) · GPL-3.0

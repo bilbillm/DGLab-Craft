@@ -58,7 +58,7 @@ public final class IssueReportBuilder {
         builder.append('\n');
 
         builder.append("### Connection\n");
-        appendLine(builder, "- WebSocket", valueOrUnknown(env.websocketHost()) + ":" + env.websocketPort());
+        appendLine(builder, "- WebSocket", valueOrUnknown(env.websocketHost()) + (env.websocketPort() > 0 ? ":" + env.websocketPort() : ""));
         appendLine(builder, "- Service running", yesNo(env.serviceRunning()));
         appendLine(builder, "- Socket connected", yesNo(env.socketConnected()));
         appendLine(builder, "- App bound", yesNo(env.appBound()));
@@ -95,7 +95,7 @@ public final class IssueReportBuilder {
     private static void appendChannel(StringBuilder builder, ChannelInfo channel) {
         builder.append('\n').append("#### Channel ").append(valueOrUnknown(channel.channel())).append('\n');
         appendLine(builder, "- Status", valueOrUnknown(channel.status()));
-        appendLine(builder, "- Intensity", channel.intensity() + "%");
+        appendLine(builder, "- Intensity", Integer.toString(channel.intensity()));
         appendLine(builder, "- Runtime active", yesNo(channel.runtimeActive()));
         appendLine(builder, "- Source", valueOrNone(channel.source()));
         appendLine(builder, "- Detail", valueOrNone(channel.detail()));

@@ -2,7 +2,7 @@ package com.lumoren.dglabcraft.gui;
 
 import com.lumoren.dglabcraft.ClientModEvents;
 import com.lumoren.dglabcraft.config.ModConfig;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.network.FeedbackClient;
 import com.lumoren.dglabcraft.util.WaveformManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -34,6 +34,7 @@ public class DGLabCraftHUD {
     private static final int WAVE_TRACK_SHADOW = 0x66000000;
     private static final int RED = 0xFFFF7777;
     private static final int TIMELINE_LIMIT = 96;
+    private static Object displayedSession;
     private static final Map<String, ChannelTimeline> WAVEFORM_TIMELINES = new HashMap<>();
 
     @SubscribeEvent
@@ -46,7 +47,7 @@ public class DGLabCraftHUD {
         int screenWidth = event.getWindow().getGuiScaledWidth();
         int screenHeight = event.getWindow().getGuiScaledHeight();
         GuiGraphics guiGraphics = event.getGuiGraphics();
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
+        var server = FeedbackClient.getInstance().view();
 
         if (ModConfig.HUD_ENABLED.get()) {
             renderHudPanel(guiGraphics, mc.font, server, hudRect(screenWidth, screenHeight), false);
@@ -89,7 +90,7 @@ public class DGLabCraftHUD {
             OverlayLayout.WAVEFORM_WIDTH, OverlayLayout.WAVEFORM_HEIGHT, ModConfig.WAVEFORM_SCALE.get(), screenWidth, screenHeight);
     }
 
-    static void renderHudPanel(GuiGraphics guiGraphics, Font font, WebSocketServerManager server,
+    static void renderHudPanel(GuiGraphics guiGraphics, Font font, FeedbackClient.View server,
                                OverlayLayout.Rect rect, boolean editing) {
         drawPanel(guiGraphics, rect, editing);
         renderScaled(guiGraphics, rect, OverlayLayout.HUD_WIDTH, () -> {
@@ -104,14 +105,14 @@ public class DGLabCraftHUD {
             }
 
             drawCentered(guiGraphics, font, Component.translatable("overlay.dglabcraft.connected"), centerX, 21, GREEN);
-            drawCentered(guiGraphics, font, channelStatusText("A", (int) server.getChannelAIntensity(), server.getChannelAStatus()),
+            drawCentered(guiGraphics, font, channelStatusText("A", server.output().a.intensity, server.output().a.status()),
                 centerX, 35, TEXT);
-            drawCentered(guiGraphics, font, channelStatusText("B", (int) server.getChannelBIntensity(), server.getChannelBStatus()),
+            drawCentered(guiGraphics, font, channelStatusText("B", server.output().b.intensity, server.output().b.status()),
                 centerX, 47, TEXT);
         });
     }
 
-    static void renderWaveformPanel(GuiGraphics guiGraphics, Font font, WebSocketServerManager server,
+    static void renderWaveformPanel(GuiGraphics guiGraphics, Font font, FeedbackClient.View server,
                                     OverlayLayout.Rect rect, boolean editing) {
         drawPanel(guiGraphics, rect, editing);
         renderScaled(guiGraphics, rect, OverlayLayout.WAVEFORM_WIDTH, () -> {
@@ -119,9 +120,13 @@ public class DGLabCraftHUD {
             int y = 6;
             guiGraphics.drawString(font, Component.translatable("overlay.dglabcraft.waveform_title"), x, y, YELLOW, false);
 
+            if (displayedSession != server.connection().session()) {
+                WAVEFORM_TIMELINES.clear();
+                displayedSession = server.connection().session();
+            }
             ChannelPreview channelA = channelPreview(server, "A");
             ChannelPreview channelB = channelPreview(server, "B");
-            long animationTime = System.currentTimeMillis();
+            long animationTime = server.now();
             renderChannelWaveform(guiGraphics, font, channelA, 8, 20, OverlayLayout.WAVEFORM_WIDTH - 16, "A", animationTime);
             renderChannelWaveform(guiGraphics, font, channelB, 8, 52, OverlayLayout.WAVEFORM_WIDTH - 16, "B", animationTime);
         });
@@ -153,34 +158,22 @@ public class DGLabCraftHUD {
         updateTimeline(channel, preview, animationTime);
 
         Component detail = Component.translatable("overlay.dglabcraft.waveform_detail",
-            chineseWaveformName(preview.waveform()), formatSeconds(preview.remainingMillis()));
+            waveformName(preview.waveform()), formatSeconds(preview.remainingMillis()));
         guiGraphics.drawString(font, detail, waveX + 4, y, MUTED, false);
         renderPulseBars(guiGraphics, timelineFor(channel).history(), waveX, waveY, waveWidth, waveHeight, animationTime);
     }
 
-    private static ChannelPreview channelPreview(WebSocketServerManager server, String channel) {
+    private static ChannelPreview channelPreview(FeedbackClient.View server, String channel) {
         if (!server.isConnected()) {
             return ChannelPreview.idle();
         }
 
-        if (server.isSyncRuntimeActive()) {
-            String waveform = server.getSyncRuntimeWaveform();
-            return ChannelPreview.active(waveform, server.getSyncRuntimeRemainingMillis(), samplesFor(waveform));
-        }
-
-        if (server.isChannelRuntimeActive(channel)) {
-            String waveform = server.getChannelRuntimeWaveform(channel);
-            return ChannelPreview.active(waveform, server.getChannelRuntimeRemainingMillis(channel), samplesFor(waveform));
+        if (server.channel(channel).active()) {
+            String waveform = server.channel(channel).wave;
+            return ChannelPreview.active(waveform, server.channel(channel).remaining(server.now()), timelineFor(channel).samples(waveform));
         }
 
         return ChannelPreview.idle();
-    }
-
-    private static List<Integer> samplesFor(String waveform) {
-        if (waveform == null || waveform.isBlank()) {
-            return Collections.emptyList();
-        }
-        return WaveformPreview.amplitudes(WaveformManager.getInstance().getWaveform(waveform), 96);
     }
 
     private static void drawPanel(GuiGraphics guiGraphics, OverlayLayout.Rect rect, boolean editing) {
@@ -271,37 +264,14 @@ public class DGLabCraftHUD {
     }
 
     private static Component channelStatusText(String channel, int intensity, String status) {
-        return Component.literal(channel + ": " + intensity + "% " + chineseWaveformName(status));
+        return Component.translatable("overlay.dglabcraft.channel_state", channel, intensity, waveformName(status));
     }
 
-    private static String chineseWaveformName(String status) {
-        if (status == null || status.isBlank() || "Idle".equalsIgnoreCase(status)) {
-            return "空闲";
+    private static Component waveformName(String id) {
+        if (id == null || id.isBlank() || "Idle".equalsIgnoreCase(id)) {
+            return Component.translatable("overlay.dglabcraft.idle");
         }
-        return switch (status) {
-            case "beat" -> "节拍";
-            case "bounce_gradual" -> "渐弹";
-            case "breath" -> "呼吸";
-            case "burn" -> "灼烧";
-            case "compress" -> "压缩";
-            case "drown" -> "溺水";
-            case "fast_pinch" -> "快夹";
-            case "grain_friction" -> "颗粒摩擦";
-            case "heartbeat" -> "心跳";
-            case "pinch_intensify" -> "夹紧增强";
-            case "rain_wash" -> "雨刷";
-            case "rhythm_step" -> "节奏步进";
-            case "signal_light" -> "信号灯";
-            case "tease1" -> "挑逗一";
-            case "tease2" -> "挑逗二";
-            case "tide" -> "潮汐";
-            case "variable_speed" -> "变速";
-            case "wave_ripple" -> "波纹";
-            case "default" -> "默认";
-            case "ADamage" -> "A伤害";
-            case "BDamage" -> "B伤害";
-            default -> status;
-        };
+        return Component.translatableWithFallback("waveform.dglabcraft." + id, id);
     }
 
     private static int withAlpha(int rgb, int alpha) {
@@ -314,6 +284,18 @@ public class DGLabCraftHUD {
 
     private static final class ChannelTimeline {
         private final ArrayList<Integer> history = new ArrayList<>();
+        private List<String> frames;
+        private List<Integer> samples;
+
+        List<Integer> samples(String waveform) {
+            List<String> current = WaveformManager.getInstance().getWaveform(waveform);
+            if (current != frames) {
+                frames = current;
+                samples = WaveformPreview.amplitudes(current, TIMELINE_LIMIT);
+            }
+            return samples;
+        }
+
         private long lastSlot = -1L;
         private String activeWaveform = "";
         private long activeStartSlot = 0L;

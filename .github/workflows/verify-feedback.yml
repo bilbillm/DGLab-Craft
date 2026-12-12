@@ -1,0 +1,28 @@
+name: Verify feedback and Forge client
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Test independent feedback rules
+        run: bash gradlew -p feedback-core test
+      - name: Build and verify the Forge client
+        run: bash gradlew build
+      - name: Check release metadata
+        shell: pwsh
+        run: |
+          $modVersion = ((Get-Content gradle.properties | Where-Object { $_ -match '^mod_version=' }) -split '=', 2)[1]
+          ./scripts/release-check.ps1 -Tag "v$modVersion" -RequireBuiltJar -SkipGitHubReleaseCheck

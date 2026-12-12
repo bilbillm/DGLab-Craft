@@ -1,7 +1,7 @@
 package com.lumoren.dglabcraft.gui;
 
 import com.lumoren.dglabcraft.config.ModConfig;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.network.FeedbackClient;
 import com.lumoren.dglabcraft.util.IssueReportBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
@@ -49,19 +49,20 @@ public class DiagnosticScreen extends Screen {
         int secondRowY = this.height - 30;
 
         this.regenerateQrButton = Button.builder(Component.translatable("button.dglabcraft.regenerate_qr"), button -> {
-            WebSocketServerManager.getInstance().generateQrUrl();
+            FeedbackClient.getInstance().retry();
+            minecraft.setScreen(new ConnectionScreen(this));
         }).bounds(startX, firstRowY, BUTTON_WIDTH, BUTTON_HEIGHT).build();
         this.addRenderableWidget(this.regenerateQrButton);
 
         this.copyIssueButton = Button.builder(Component.translatable("button.dglabcraft.copy_issue_info"), button -> {
-            String report = buildIssueReport(WebSocketServerManager.getInstance());
+            String report = buildIssueReport(FeedbackClient.getInstance().view());
             this.minecraft.keyboardHandler.setClipboard(report);
             this.copyStatus = Component.translatable("status.dglabcraft.issue_info_copied").withStyle(ChatFormatting.GREEN);
         }).bounds(startX + BUTTON_WIDTH + BUTTON_GAP, firstRowY, BUTTON_WIDTH, BUTTON_HEIGHT).build();
         this.addRenderableWidget(this.copyIssueButton);
 
         this.silenceButton = Button.builder(Component.translatable("button.dglabcraft.stop_feedback_now"), button -> {
-            WebSocketServerManager.getInstance().safeSilenceAll();
+            FeedbackClient.getInstance().silence();
         }).bounds(startX, secondRowY, BUTTON_WIDTH, BUTTON_HEIGHT).build();
         this.addRenderableWidget(this.silenceButton);
 
@@ -74,7 +75,7 @@ public class DiagnosticScreen extends Screen {
     public void render(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
         this.renderBackground(guiGraphics);
 
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
+        var server = FeedbackClient.getInstance().view();
         int centerX = this.width / 2;
         int contentX = centerX - CONTENT_WIDTH / 2;
         int y = 20;
@@ -104,18 +105,22 @@ public class DiagnosticScreen extends Screen {
         }
         renderScrollBar(guiGraphics, contentX + CONTENT_WIDTH + 8, viewportTop, viewportBottom, contentHeight);
 
-        this.regenerateQrButton.active = server.isRunning() && !server.isConnected();
-        this.silenceButton.active = server.isConnected() && server.hasLiveOutput();
+        this.regenerateQrButton.active = !server.isConnected();
+        this.silenceButton.active = server.isConnected();
 
         super.render(guiGraphics, pMouseX, pMouseY, pPartialTick);
     }
 
-    private List<Component> buildConnectionLines(WebSocketServerManager server) {
+    private List<Component> buildConnectionLines(FeedbackClient.View server) {
         List<Component> lines = new ArrayList<>();
 
         if (server.isConnected()) {
             lines.add(Component.translatable("diagnostic.dglabcraft.connection.connected"));
-            lines.add(Component.translatable("diagnostic.dglabcraft.connection.check_channels"));
+            lines.add(Component.translatable(server.connection().limits().a == 0 && server.connection().limits().b == 0
+                    ? "connect.dglabcraft.device_hint" : "diagnostic.dglabcraft.connection.check_channels"));
+        } else if (server.relay()) {
+            lines.add(Component.translatable("connect.dglabcraft.state." + server.connection().state().name().toLowerCase(java.util.Locale.ROOT)));
+            lines.add(Component.translatable("connect.dglabcraft.scan_hint"));
         } else if (server.isWaitingForAppBind()) {
             lines.add(Component.translatable("diagnostic.dglabcraft.connection.waiting_bind"));
             lines.add(Component.translatable("diagnostic.dglabcraft.connection.confirm_or_rescan"));
@@ -130,11 +135,11 @@ public class DiagnosticScreen extends Screen {
         return lines;
     }
 
-    private List<Component> buildChannelLines(WebSocketServerManager server, String channel) {
+    private List<Component> buildChannelLines(FeedbackClient.View server, String channel) {
         List<Component> lines = new ArrayList<>();
-        boolean active = server.isChannelRuntimeActive(channel);
-        int intensity = server.getChannelRuntimeIntensity(channel);
-        Component detail = toPlainDetail(server.getChannelRuntimeSource(channel), server.getChannelRuntimeDetail(channel));
+        boolean active = server.channel(channel).active();
+        int intensity = server.channel(channel).intensity;
+        Component detail = toPlainDetail(server.channel(channel).source, server.channel(channel).detail);
 
         if (!server.isConnected()) {
             lines.add(Component.translatable("diagnostic.dglabcraft.channel.disconnected"));
@@ -153,7 +158,7 @@ public class DiagnosticScreen extends Screen {
         return lines;
     }
 
-    private List<Component> buildRuntimeLines(WebSocketServerManager server) {
+    private List<Component> buildRuntimeLines(FeedbackClient.View server) {
         List<Component> lines = new ArrayList<>();
 
         if (!server.isConnected()) {
@@ -162,15 +167,15 @@ public class DiagnosticScreen extends Screen {
             return lines;
         }
 
-        if (server.isSyncRuntimeActive()) {
+        if (server.output().synced) {
             lines.add(Component.translatable("diagnostic.dglabcraft.runtime.sync_active"));
             lines.add(Component.translatable("diagnostic.dglabcraft.runtime.current_source",
-                toPlainDetail(server.getSyncRuntimeSource(), server.getSyncRuntimeDetail())));
-            lines.add(Component.translatable("diagnostic.dglabcraft.runtime.remaining", formatSeconds(server.getSyncRuntimeRemainingMillis())));
+                toPlainDetail(server.output().a.source, server.output().a.detail)));
+            lines.add(Component.translatable("diagnostic.dglabcraft.runtime.remaining", formatSeconds(server.output().a.remaining(server.now()))));
             return lines;
         }
 
-        if (server.hasActiveEffects()) {
+        if (server.output().active()) {
             lines.add(Component.translatable("diagnostic.dglabcraft.runtime.active_effects"));
             lines.add(Component.translatable("diagnostic.dglabcraft.runtime.check_channels"));
         } else {
@@ -182,28 +187,22 @@ public class DiagnosticScreen extends Screen {
         return lines;
     }
 
-    private List<Component> buildDetailLines(WebSocketServerManager server) {
+    private List<Component> buildDetailLines(FeedbackClient.View server) {
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable("diagnostic.dglabcraft.detail.address", server.resolveConnectionHost(), server.getPort()).withStyle(ChatFormatting.GRAY));
+        if (server.relay()) lines.add(Component.translatable("connect.dglabcraft.relay"));
+        else lines.add(Component.translatable("diagnostic.dglabcraft.detail.address", server.host(), server.port()).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("diagnostic.dglabcraft.detail.service", statusKey(server.isRunning())).withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("diagnostic.dglabcraft.detail.socket", statusKey(server.hasClientSocketConnection())).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("diagnostic.dglabcraft.detail.socket", statusKey(server.socket())).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("diagnostic.dglabcraft.detail.bind", bindStatus(server)).withStyle(ChatFormatting.GRAY));
 
-        if (server.getConnectedClientId() != null) {
-            lines.add(Component.translatable("diagnostic.dglabcraft.detail.client_id", IssueReportBuilder.redactId(server.getConnectedClientId())).withStyle(ChatFormatting.GRAY));
-        }
-        if (server.getTargetId() != null) {
-            lines.add(Component.translatable("diagnostic.dglabcraft.detail.target_id", IssueReportBuilder.redactId(server.getTargetId())).withStyle(ChatFormatting.GRAY));
-        }
-
-        lines.add(Component.literal("A: status=" + server.getChannelAStatus() + ", intensity=" + (int) server.getChannelAIntensity() + "%"
+        lines.add(Component.literal("A: status=" + server.output().a.status() + ", intensity=" + server.output().a.intensity
             + formatWaveformDetail(server, "A")).withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("B: status=" + server.getChannelBStatus() + ", intensity=" + (int) server.getChannelBIntensity() + "%"
+        lines.add(Component.literal("B: status=" + server.output().b.status() + ", intensity=" + server.output().b.intensity
             + formatWaveformDetail(server, "B")).withStyle(ChatFormatting.GRAY));
         return lines;
     }
 
-    private String buildIssueReport(WebSocketServerManager server) {
+    private String buildIssueReport(FeedbackClient.View server) {
         IssueReportBuilder.EnvironmentInfo environment = new IssueReportBuilder.EnvironmentInfo(
             modVersion("dglabcraft"),
             SharedConstants.getCurrentVersion().getName(),
@@ -212,42 +211,42 @@ public class DiagnosticScreen extends Screen {
             System.getProperty("java.version", "unknown"),
             System.getProperty("os.name", "unknown"),
             System.getProperty("os.version", "unknown"),
-            server.resolveConnectionHost(),
-            server.getPort(),
+            server.relay() ? "DG-LAB relay" : server.host(),
+            server.port(),
             server.isRunning(),
-            server.hasClientSocketConnection(),
+            server.socket(),
             server.isConnected(),
             server.isWaitingForAppBind(),
             ModConfig.SYNC_CHANNELS.get(),
             ModConfig.HUD_ENABLED.get(),
-            server.getConnectedClientId(),
-            server.getTargetId()
+            null,
+            null
         );
 
         return IssueReportBuilder.build(
             environment,
-            channelInfo(server, "A", server.getChannelAStatus(), (int) server.getChannelAIntensity()),
-            channelInfo(server, "B", server.getChannelBStatus(), (int) server.getChannelBIntensity()),
+            channelInfo(server, "A", server.output().a.status(), server.output().a.intensity),
+            channelInfo(server, "B", server.output().b.status(), server.output().b.intensity),
             new IssueReportBuilder.RuntimeInfo(
-                server.isSyncRuntimeActive(),
-                server.getSyncRuntimeSource().name(),
-                server.getSyncRuntimeDetail(),
-                server.getSyncRuntimeWaveform(),
-                server.getSyncRuntimeRemainingMillis()
+                server.output().synced,
+                server.output().synced ? server.output().a.source.name() : "NONE",
+                server.output().synced ? server.output().a.detail : "",
+                server.output().synced ? server.output().a.wave : "",
+                server.output().synced ? server.output().a.remaining(server.now()) : 0
             )
         );
     }
 
-    private IssueReportBuilder.ChannelInfo channelInfo(WebSocketServerManager server, String channel, String status, int intensity) {
+    private IssueReportBuilder.ChannelInfo channelInfo(FeedbackClient.View server, String channel, String status, int intensity) {
         return new IssueReportBuilder.ChannelInfo(
             channel,
             status,
             intensity,
-            server.isChannelRuntimeActive(channel),
-            server.getChannelRuntimeSource(channel).name(),
-            server.getChannelRuntimeDetail(channel),
-            server.getChannelRuntimeWaveform(channel),
-            server.getChannelRuntimeRemainingMillis(channel)
+            server.channel(channel).active(),
+            server.channel(channel).source.name(),
+            server.channel(channel).detail,
+            server.channel(channel).wave,
+            server.channel(channel).remaining(server.now())
         );
     }
 
@@ -261,7 +260,7 @@ public class DiagnosticScreen extends Screen {
         return Component.translatable(enabled ? "status.dglabcraft.started" : "status.dglabcraft.stopped");
     }
 
-    private Component bindStatus(WebSocketServerManager server) {
+    private Component bindStatus(FeedbackClient.View server) {
         if (server.isConnected()) {
             return Component.translatable("status.dglabcraft.completed");
         }
@@ -271,16 +270,16 @@ public class DiagnosticScreen extends Screen {
         return Component.translatable("status.dglabcraft.incomplete");
     }
 
-    private String formatWaveformDetail(WebSocketServerManager server, String channel) {
-        String waveform = server.getChannelRuntimeWaveform(channel);
-        long remainingMillis = server.getChannelRuntimeRemainingMillis(channel);
+    private String formatWaveformDetail(FeedbackClient.View server, String channel) {
+        String waveform = server.channel(channel).wave;
+        long remainingMillis = server.channel(channel).remaining(server.now());
         if (waveform == null || waveform.isBlank()) {
             return "";
         }
         return ", waveform=" + waveform + ", remaining=" + formatSeconds(remainingMillis);
     }
 
-    private List<RenderLine> buildRenderLines(WebSocketServerManager server) {
+    private List<RenderLine> buildRenderLines(FeedbackClient.View server) {
         List<RenderLine> lines = new ArrayList<>();
         addSection(lines, Component.translatable("section.dglabcraft.connection_status"), buildConnectionLines(server));
         addSection(lines, Component.translatable("section.dglabcraft.channel_status", "A"), buildChannelLines(server, "A"));
@@ -326,7 +325,7 @@ public class DiagnosticScreen extends Screen {
         return super.mouseScrolled(pMouseX, pMouseY, pDelta);
     }
 
-    private Component toPlainDetail(WebSocketServerManager.EffectSource source, String detail) {
+    private Component toPlainDetail(com.lumoren.dglabcraft.feedback.Effect.Source source, String detail) {
         return switch (source) {
             case DAMAGE -> switch (normalize(detail)) {
                 case "lava" -> Component.translatable("effect.dglabcraft.damage.lava");
@@ -336,8 +335,8 @@ public class DiagnosticScreen extends Screen {
                 case "drown" -> Component.translatable("effect.dglabcraft.damage.drown");
                 case "freeze" -> Component.translatable("effect.dglabcraft.damage.freeze");
                 case "fall" -> Component.translatable("effect.dglabcraft.damage.fall");
-                case "mob_attack" -> Component.translatable("effect.dglabcraft.damage.mob_attack");
-                case "player_attack" -> Component.translatable("effect.dglabcraft.damage.player_attack");
+                case "mob", "mob_attack" -> Component.translatable("effect.dglabcraft.damage.mob_attack");
+                case "player", "player_attack" -> Component.translatable("effect.dglabcraft.damage.player_attack");
                 case "explosion", "explosion.player" -> Component.translatable("effect.dglabcraft.damage.explosion");
                 default -> Component.translatable("effect.dglabcraft.damage.default");
             };
@@ -354,7 +353,7 @@ public class DiagnosticScreen extends Screen {
     }
 
     private String normalize(String value) {
-        return value == null ? "" : value.toLowerCase();
+        return value == null ? "" : value.toLowerCase(java.util.Locale.ROOT);
     }
 
     private String formatSeconds(long millis) {

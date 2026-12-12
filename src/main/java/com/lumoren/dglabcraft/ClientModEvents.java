@@ -1,7 +1,8 @@
 package com.lumoren.dglabcraft;
 
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
+import com.lumoren.dglabcraft.util.WaveformManager;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.common.util.Lazy;
@@ -24,6 +25,12 @@ public class ClientModEvents {
         // 直接在此处注册，不会有 null 的问题
         event.register(OPEN_SETTINGS_KEY.get());
     }
+
+    @SubscribeEvent
+    public static void registerWaveforms(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener(WaveformManager.getInstance());
+    }
+
     @SubscribeEvent
     public static void onClientSetup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
         net.minecraftforge.fml.ModLoadingContext.get().registerExtensionPoint(

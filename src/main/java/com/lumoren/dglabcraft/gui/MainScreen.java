@@ -1,7 +1,7 @@
 package com.lumoren.dglabcraft.gui;
 
 import com.lumoren.dglabcraft.config.ModConfig;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.network.FeedbackClient;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.GuiGraphics;
@@ -13,14 +13,16 @@ import net.minecraft.network.chat.Component;
  */
 public class MainScreen extends Screen {
 
-    public MainScreen() {
+    private final Screen parent;
+    public MainScreen() { this(null); }
+    public MainScreen(Screen parent) {
         super(Component.literal("DGLab Craft"));
+        this.parent = parent;
     }
 
     private Button settingsButton;
     private Button connectionButton;
     private Button diagnosticButton;
-    private Button waveformButton;
     private Button hudToggleButton;
     private Button waveformOverlayButton;
     private Button editOverlaysButton;
@@ -30,14 +32,11 @@ public class MainScreen extends Screen {
     protected void init() {
         super.init();
 
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
-
-
         int centerX = this.width / 2;
         int buttonWidth = 200;
         int buttonHeight = 20;
         int spacing = 25;
-        int startY = this.height / 2 - 40;
+        int startY = Math.max(66, this.height / 2 - 55);
 
         // 强度设置按钮
         this.settingsButton = Button.builder(Component.translatable("button.dglabcraft.strength_settings"), button -> {
@@ -57,12 +56,6 @@ public class MainScreen extends Screen {
         }).bounds(centerX - buttonWidth / 2, startY + spacing * 2, buttonWidth, buttonHeight).build();
         this.addRenderableWidget(this.diagnosticButton);
 
-        // 波形设置按钮 (敬请期待)
-        this.waveformButton = Button.builder(Component.translatable("button.dglabcraft.waveform_settings_soon"), button -> {
-            // TODO: 波形设置界面
-        }).bounds(centerX - buttonWidth / 2, startY + spacing * 3, buttonWidth, buttonHeight).build();
-        this.addRenderableWidget(this.waveformButton);
-
         // HUD 开关、波形开关、叠加层编辑和关闭界面按钮
         int btnWidth = 98;
         int btnGap = 4;
@@ -73,7 +66,7 @@ public class MainScreen extends Screen {
             ModConfig.HUD_ENABLED.set(newState);
             ModConfig.save();
             button.setMessage(hudToggleText(newState));
-        }).bounds(startX, startY + spacing * 4, btnWidth, buttonHeight).build();
+        }).bounds(startX, startY + spacing * 3, btnWidth, buttonHeight).build();
         this.addRenderableWidget(this.hudToggleButton);
 
         boolean waveformEnabled = ModConfig.WAVEFORM_OVERLAY_ENABLED.get();
@@ -82,39 +75,22 @@ public class MainScreen extends Screen {
             ModConfig.WAVEFORM_OVERLAY_ENABLED.set(newState);
             ModConfig.save();
             button.setMessage(waveformOverlayText(newState));
-        }).bounds(startX + btnWidth + btnGap, startY + spacing * 4, btnWidth, buttonHeight).build();
+        }).bounds(startX + btnWidth + btnGap, startY + spacing * 3, btnWidth, buttonHeight).build();
         this.addRenderableWidget(this.waveformOverlayButton);
 
         this.editOverlaysButton = Button.builder(Component.translatable("button.dglabcraft.edit_overlays"), button -> {
             this.minecraft.setScreen(new OverlayEditScreen(this));
-        }).bounds(startX, startY + spacing * 5, btnWidth, buttonHeight).build();
+        }).bounds(startX, startY + spacing * 4, btnWidth, buttonHeight).build();
         this.addRenderableWidget(this.editOverlaysButton);
 
         this.closeButton = Button.builder(Component.translatable("button.dglabcraft.close_screen"), button -> this.onClose())
-            .bounds(startX + btnWidth + btnGap, startY + spacing * 5, btnWidth, buttonHeight).build();
+            .bounds(startX + btnWidth + btnGap, startY + spacing * 4, btnWidth, buttonHeight).build();
         this.addRenderableWidget(this.closeButton);
-    }
-
-    /**
-     * 获取 HUD 位置对应的中文文本
-     */
-    private Component getPositionText(int pos) {
-        switch (pos) {
-            case 0: return Component.translatable("position.dglabcraft.top_left");
-            case 1: return Component.translatable("position.dglabcraft.top_right");
-            case 2: return Component.translatable("position.dglabcraft.bottom_left");
-            case 3: return Component.translatable("position.dglabcraft.bottom_right");
-            default: return Component.translatable("position.dglabcraft.unknown");
-        }
     }
 
     private Component hudToggleText(boolean enabled) {
         return Component.translatable("button.dglabcraft.hud_toggle",
             Component.translatable(enabled ? "status.dglabcraft.on" : "status.dglabcraft.off"));
-    }
-
-    private Component hudPositionText(int pos) {
-        return Component.translatable("button.dglabcraft.hud_position", getPositionText(pos));
     }
 
     private Component waveformOverlayText(boolean enabled) {
@@ -132,7 +108,7 @@ public class MainScreen extends Screen {
         guiGraphics.drawCenteredString(this.font, Component.literal("DGLab Craft"), centerX, 30, 0xFFFFFF);
 
         // 连接状态
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
+        var server = FeedbackClient.getInstance().view();
         boolean isConnected = server.isConnected();
 
         Component statusText;
@@ -147,7 +123,7 @@ public class MainScreen extends Screen {
         guiGraphics.drawCenteredString(this.font, statusText, centerX, 50, statusColor);
 
         // 服务器信息
-        String serverInfo = server.usesRelay() ? "DG-LAB" : server.resolveConnectionHost() + ":" + server.getPort();
+        String serverInfo = server.relay() ? "DG-LAB" : server.host() + ":" + server.port();
         guiGraphics.drawCenteredString(this.font, Component.literal(serverInfo), centerX, this.height - 20, 0x888888);
 
         super.render(guiGraphics, pMouseX, pMouseY, pPartialTick);
@@ -161,6 +137,6 @@ public class MainScreen extends Screen {
     @Override
     public void onClose() {
         // 返回游戏
-        this.minecraft.setScreen(null);
+        this.minecraft.setScreen(parent);
     }
 }

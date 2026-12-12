@@ -7,6 +7,7 @@ import org.java_websocket.handshake.ServerHandshake;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import java.net.URI;
+import java.util.List;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -17,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @Tag("live")
 class OfficialRelaySmokeTest {
     @Test void officialRelayPairsAndForwardsZeroStrengthCommands() throws Exception {
-        try (RelayConnection connection = new RelayConnection(RelayConnection.OFFICIAL_ENDPOINT, s -> {}, () -> {})) {
+        try (RelayConnection connection = new RelayConnection(RelayConnection.OFFICIAL_ENDPOINT)) {
             connection.start();
             long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
             while (connection.snapshot().qrUrl().isEmpty() && System.nanoTime() < end) Thread.sleep(50);
@@ -51,7 +52,7 @@ class OfficialRelaySmokeTest {
                 end = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
                 while (connection.snapshot().state() != RelayConnection.State.CONNECTED && System.nanoTime() < end) Thread.sleep(50);
                 assertEquals(RelayConnection.State.CONNECTED, connection.snapshot().state());
-                assertTrue(connection.send("clear-1")); assertTrue(connection.send("strength-1+2+0"));
+                assertTrue(connection.send(connection.snapshot(), List.of("clear-1"))); assertTrue(connection.send(connection.snapshot(), List.of("strength-1+2+0")));
                 assertEquals("clear-1", commands.poll(5, TimeUnit.SECONDS));
                 assertEquals("strength-1+2+0", commands.poll(5, TimeUnit.SECONDS));
             } finally { phone.closeBlocking(); }

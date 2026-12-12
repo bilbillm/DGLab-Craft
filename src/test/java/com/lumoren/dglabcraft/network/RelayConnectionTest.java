@@ -8,6 +8,7 @@ import org.java_websocket.server.WebSocketServer;
 import org.junit.jupiter.api.Test;
 import java.net.InetSocketAddress;
 import java.net.URI;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -51,16 +52,16 @@ class RelayConnectionTest {
         assertTrue(condition.getAsBoolean(), "Expected connection lifecycle transition");
     }
     @Test void opensAnOutboundConnectionAndOnlyPublishesReadyPairingCodes() throws Exception {
-        try (Relay relay = new Relay(); RelayConnection connection = new RelayConnection(relay.endpoint(), s -> {}, () -> {})) {
+        try (Relay relay = new Relay(); RelayConnection connection = new RelayConnection(relay.endpoint())) {
             assertTrue(connection.snapshot().qrUrl().isEmpty());
-            assertFalse(connection.send("strength-1+2+0"));
+            assertFalse(connection.send(connection.snapshot(), List.of("strength-1+2+0")));
             connection.start();
             until(() -> connection.snapshot().state() == RelayConnection.State.WAITING_FOR_APP);
             assertTrue(connection.snapshot().qrUrl().contains("DGLAB-SOCKET#"));
             assertTrue(connection.snapshot().qrUrl().contains(relay.controllerId));
-            assertFalse(connection.send("strength-1+2+0"));
+            assertFalse(connection.send(connection.snapshot(), List.of("strength-1+2+0")));
             relay.pair(); until(() -> connection.snapshot().state() == RelayConnection.State.CONNECTED);
-            assertTrue(connection.send("strength-1+2+0"));
+            assertTrue(connection.send(connection.snapshot(), List.of("strength-1+2+0")));
             JsonObject packet = JsonParser.parseString(relay.received.poll(2, TimeUnit.SECONDS)).getAsJsonObject();
             assertEquals("msg", packet.get("type").getAsString());
             assertEquals(relay.controllerId, packet.get("clientId").getAsString());
@@ -69,42 +70,53 @@ class RelayConnectionTest {
         }
     }
     @Test void reconnectInvalidatesOldQrAndNeverReplaysFeedback() throws Exception {
-        AtomicInteger resets = new AtomicInteger();
-        try (Relay relay = new Relay(); RelayConnection connection = new RelayConnection(relay.endpoint(), s -> {}, resets::incrementAndGet)) {
+        try (Relay relay = new Relay(); RelayConnection connection = new RelayConnection(relay.endpoint())) {
             connection.start(); until(() -> !connection.snapshot().qrUrl().isEmpty());
             String oldCode = connection.snapshot().qrUrl(); relay.pair();
             until(() -> connection.snapshot().state() == RelayConnection.State.CONNECTED);
+            relay.frame("msg", relay.controllerId, "phone", "strength-0+0+40+50");
+            until(() -> connection.snapshot().limits().a == 40);
+            var previous = connection.snapshot();
             relay.controller.close(); until(() -> relay.generations.get() >= 2 && !connection.snapshot().qrUrl().isEmpty());
             assertNotEquals(oldCode, connection.snapshot().qrUrl());
             assertEquals(RelayConnection.State.WAITING_FOR_APP, connection.snapshot().state());
-            assertFalse(connection.send("strength-1+2+20")); assertTrue(relay.received.isEmpty());
-            assertTrue(resets.get() > 0);
+            assertFalse(connection.send(connection.snapshot(), List.of("strength-1+2+20"))); assertTrue(relay.received.isEmpty());
+            relay.pair();
+            until(() -> connection.snapshot().connected());
+            assertFalse(connection.send(previous, List.of("clear-1")));
+            assertEquals(0, connection.snapshot().limits().a);
             connection.close(); assertEquals(RelayConnection.State.STOPPED, connection.snapshot().state());
             assertTrue(connection.snapshot().qrUrl().isEmpty());
             int count = relay.generations.get(); Thread.sleep(1200); assertEquals(count, relay.generations.get());
         }
     }
     @Test void ignoresForeignAndMalformedReportsAndSilencesOnPeerBreak() throws Exception {
-        LinkedBlockingQueue<String> reports = new LinkedBlockingQueue<>();
-        try (Relay relay = new Relay(); RelayConnection connection = new RelayConnection(relay.endpoint(), reports::add, () -> {})) {
+        try (Relay relay = new Relay(); RelayConnection connection = new RelayConnection(relay.endpoint())) {
             connection.start(); until(() -> !connection.snapshot().qrUrl().isEmpty());
             relay.frame("bind", "foreign", "phone", "200");
             relay.controller.send("{oops"); relay.controller.send("[]");
             relay.pair(); until(() -> connection.snapshot().state() == RelayConnection.State.CONNECTED);
-            relay.frame("msg", "foreign", "phone", "strength-0+0+25+40");
-            relay.frame("msg", relay.controllerId, "other-phone", "strength-0+0+25+40");
+            var before = connection.snapshot();
+            relay.frame("msg", "foreign", "phone", "strength-0+0+80+80");
+            relay.frame("msg", relay.controllerId, "other-phone", "strength-0+0+80+80");
+            relay.frame("msg", "phone", relay.controllerId, "strength-1+2+25");
+            until(() -> connection.snapshot().limits().a == 25);
+            assertEquals(0, connection.snapshot().limits().b);
             relay.frame("msg", relay.controllerId, "phone", "strength-0+0+25+40");
-            assertEquals("strength-0+0+25+40", reports.poll(2, TimeUnit.SECONDS)); assertTrue(reports.isEmpty());
+            until(() -> connection.snapshot().limits().b == 40);
+            assertEquals(40, connection.snapshot().limits().b);
+            assertFalse(connection.send(before, List.of("strength-1+2+1")));
+            assertTrue(connection.send(before, List.of("clear-1")));
             relay.frame("break", relay.controllerId, "phone", "209");
             until(() -> connection.snapshot().state() != RelayConnection.State.CONNECTED);
-            assertFalse(connection.send("strength-1+2+10"));
+            assertFalse(connection.send(connection.snapshot(), List.of("strength-1+2+10")));
         }
     }
     @Test void silentRelayDoesNotAdvertiseAStaleOrInventedQrCode() throws Exception {
-        try (Relay relay = new Relay(); RelayConnection connection = new RelayConnection(relay.endpoint(), s -> {}, () -> {})) {
+        try (Relay relay = new Relay(); RelayConnection connection = new RelayConnection(relay.endpoint())) {
             relay.greet = false; connection.start(); until(() -> relay.generations.get() == 1);
             assertTrue(connection.snapshot().qrUrl().isEmpty());
-            assertFalse(connection.send("strength-1+2+1"));
+            assertFalse(connection.send(connection.snapshot(), List.of("strength-1+2+1")));
         }
     }
 }

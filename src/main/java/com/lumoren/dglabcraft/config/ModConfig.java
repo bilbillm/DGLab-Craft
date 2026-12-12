@@ -1,38 +1,20 @@
 package com.lumoren.dglabcraft.config;
 
 import net.minecraftforge.common.ForgeConfigSpec;
+import com.lumoren.dglabcraft.feedback.Limits;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 public class ModConfig {
 
     private static final Logger LOGGER = LogManager.getLogger();
-    private static ForgeConfigSpec configSpec;
-
-    /**
-     * 显式保存配置到文件
-     */
     public static void save() {
-        if (configSpec != null) {
-            configSpec.save();
-            LOGGER.info("配置已保存到文件");
-        }
+        SPEC.save();
+        LOGGER.debug("Configuration saved");
     }
 
-    /**
-     * 设置配置规格引用（用于保存）
-     */
-    public static void setConfigSpec(ForgeConfigSpec spec) {
-        configSpec = spec;
-    }
-
-    /**
-     * 计算实际强度上限
-     * 公式: appMaxStrength × MAX_INTENSITY_PERCENTAGE / 100
-     */
     public static int getEffectiveMaxIntensity(int appMaxStrength) {
-        int percentage = MAX_INTENSITY_PERCENTAGE.get().intValue();
-        return appMaxStrength * percentage / 100;
+        return Limits.effective(appMaxStrength, MAX_INTENSITY_PERCENTAGE.get());
     }
 
     // ========== 全局设置 ==========
@@ -248,6 +230,5 @@ public class ModConfig {
         builder.pop();
 
         SPEC = builder.build();
-        setConfigSpec(SPEC);
     }
 }

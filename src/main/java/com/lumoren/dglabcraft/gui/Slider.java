@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
  */
 public class Slider extends AbstractSliderButton {
 
+    private double committed;
     private final double minValue;
     private final double maxValue;
     private final double stepSize;
@@ -41,6 +42,7 @@ public class Slider extends AbstractSliderButton {
         this.suffix = suffix;
         this.prefix = prefix;  // 保存原始前缀文本
         this.onValueChangeComplete = onValueChangeComplete;
+        this.committed = getValue();
 
         this.updateMessage();
     }
@@ -143,8 +145,9 @@ public class Slider extends AbstractSliderButton {
      */
     public void commitCurrentValue() {
         double actualValue = this.getValue();
-        if (onValueChangeComplete != null) {
+        if (onValueChangeComplete != null && Double.compare(committed, actualValue) != 0) {
             onValueChangeComplete.accept(actualValue);
+            committed = actualValue;
         }
     }
 }

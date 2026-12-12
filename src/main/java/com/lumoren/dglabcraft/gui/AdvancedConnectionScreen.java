@@ -1,24 +1,18 @@
 package com.lumoren.dglabcraft.gui;
 
 import com.lumoren.dglabcraft.config.ModConfig;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.network.LanAddress;
+import com.lumoren.dglabcraft.network.FeedbackClient;
 import com.lumoren.dglabcraft.util.QRCodeGenerator;
-import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -37,10 +31,7 @@ public class AdvancedConnectionScreen extends Screen {
     private Button doneButton;
     private EditBox manualIpInput;
     private boolean manualIpInvalid = false;
-    private ResourceLocation qrTextureLocation;
-    private long qrTextureModifiedAt = -1L;
-    private int qrTextureWidth = 0;
-    private int qrTextureHeight = 0;
+    private final PairingTexture qr = new PairingTexture();
     private int helpScrollOffset = 0;
     private int maxHelpScroll = 0;
     private ConnectionLayout.Layout currentLayout;
@@ -58,8 +49,6 @@ public class AdvancedConnectionScreen extends Screen {
         this.currentLayout = layout;
         this.helpScrollOffset = 0;
 
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
-
         ConnectionLayout.Rect manualInput = layout.manualInput();
         this.manualIpInput = new EditBox(this.font, manualInput.x(), manualInput.y(), manualInput.width(), manualInput.height(), Component.translatable("label.dglabcraft.manual_lan_ip"));
         String currentHost = ModConfig.WS_HOST.get();
@@ -69,14 +58,13 @@ public class AdvancedConnectionScreen extends Screen {
         this.manualIpInput.setHint(MANUAL_IP_HINT);
         this.addRenderableWidget(this.manualIpInput);
 
-        if (!server.isConnected()) {
-            ensureQrCodeGenerated();
-        }
+        FeedbackClient.getInstance().start();
+        tick();
 
         // 刷新二维码按钮
         this.refreshQrButton = Button.builder(Component.translatable("button.dglabcraft.refresh_qr"), button -> {
             if (commitManualIpInput()) {
-                ensureQrCodeGenerated();
+                FeedbackClient.getInstance().retry();
             }
         }).bounds(
             layout.controlButtons().get(0).x(),
@@ -88,8 +76,8 @@ public class AdvancedConnectionScreen extends Screen {
 
         // 打开二维码按钮
         this.openQrButton = Button.builder(Component.translatable("button.dglabcraft.open_qr_image"), button -> {
-            File qrFile = getQrCodeFile();
-            if (qrFile.isFile()) {
+            File qrFile = exportCurrentCode();
+            if (qrFile != null) {
                 net.minecraft.Util.getPlatform().openFile(qrFile);
             }
         }).bounds(
@@ -101,7 +89,8 @@ public class AdvancedConnectionScreen extends Screen {
         this.addRenderableWidget(this.openQrButton);
 
         this.openQrFolderButton = Button.builder(Component.translatable("button.dglabcraft.open_qr_folder"), button -> {
-            File qrFile = getQrCodeFile();
+            File qrFile = exportCurrentCode();
+            if (qrFile == null) return;
             File qrFolder = qrFile.getParentFile();
             if (qrFolder != null && qrFolder.isDirectory()) {
                 net.minecraft.Util.getPlatform().openFile(qrFolder);
@@ -123,56 +112,47 @@ public class AdvancedConnectionScreen extends Screen {
 
     @Override
     public void onClose() {
-        commitManualIpInput();
+        String before = ModConfig.WS_HOST.get();
+        if (!commitManualIpInput()) return;
+        if (!before.equals(ModConfig.WS_HOST.get()) && !FeedbackClient.getInstance().connection().connected()) {
+            FeedbackClient.getInstance().retry();
+        }
         this.minecraft.setScreen(this.parent);
     }
 
     private boolean commitManualIpInput() {
         String value = this.manualIpInput == null ? "" : this.manualIpInput.getValue().trim();
         if (value.isEmpty()) {
-            ModConfig.WS_HOST.set("localhost");
-            ModConfig.save();
+            if (!"localhost".equals(ModConfig.WS_HOST.get())) {
+                ModConfig.WS_HOST.set("localhost");
+                ModConfig.save();
+            }
             manualIpInvalid = false;
             return true;
         }
-        if (!isValidIpv4(value)) {
+        if (!LanAddress.valid(value)) {
             manualIpInvalid = true;
             return false;
         }
 
-        ModConfig.WS_HOST.set(value);
-        ModConfig.save();
+        if (!value.equals(ModConfig.WS_HOST.get())) {
+            ModConfig.WS_HOST.set(value);
+            ModConfig.save();
+        }
         manualIpInvalid = false;
         return true;
     }
 
-    private void ensureQrCodeGenerated() {
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
-        server.start();
-        server.generateQrUrl();
-        unloadQrTexture();
-        if (this.manualIpInput != null) {
-            this.manualIpInput.setHint(MANUAL_IP_HINT);
-        }
+    @Override public void tick() {
+        qr.update(FeedbackClient.getInstance().connection().qrUrl());
     }
 
-    private boolean isValidIpv4(String value) {
-        String[] parts = value.split("\\.");
-        if (parts.length != 4) return false;
-        try {
-            for (String part : parts) {
-                if (part.isEmpty() || (part.length() > 1 && part.startsWith("0"))) {
-                    return false;
-                }
-                int number = Integer.parseInt(part);
-                if (number < 0 || number > 255) {
-                    return false;
-                }
-            }
-            return true;
-        } catch (NumberFormatException e) {
-            return false;
-        }
+    private File exportCurrentCode() {
+        var client = FeedbackClient.getInstance();
+        String token = client.connection().qrUrl();
+        if (token.isEmpty()) return null;
+        File file = QRCodeGenerator.generateQRCode(token);
+        return token.equals(client.connection().qrUrl()) ? file : null;
     }
 
     @Override
@@ -182,7 +162,7 @@ public class AdvancedConnectionScreen extends Screen {
         int centerX = this.width / 2;
         ConnectionLayout.Layout layout = ConnectionLayout.calculate(this.width, this.height);
         this.currentLayout = layout;
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
+        var server = FeedbackClient.getInstance().view();
         boolean isConnected = server.isConnected();
 
         // 已连接时隐藏二维码按钮
@@ -190,10 +170,10 @@ public class AdvancedConnectionScreen extends Screen {
             this.refreshQrButton.visible = !isConnected;
         }
         if (this.openQrButton != null) {
-            this.openQrButton.visible = !isConnected && hasQrImageFile();
+            this.openQrButton.visible = !server.connection().qrUrl().isEmpty();
         }
         if (this.openQrFolderButton != null) {
-            this.openQrFolderButton.visible = !isConnected && hasQrFolder();
+            this.openQrFolderButton.visible = !server.connection().qrUrl().isEmpty();
         }
 
         super.render(guiGraphics, pMouseX, pMouseY, pPartialTick);
@@ -213,55 +193,25 @@ public class AdvancedConnectionScreen extends Screen {
 
         // 服务器信息
         guiGraphics.drawCenteredString(this.font, Component.translatable("label.dglabcraft.address",
-            server.resolveConnectionHost(), server.getPort()), centerX, ConnectionLayout.HEADER_ADDRESS_Y, 0xAAAAAA);
+            server.host(), server.port()), centerX, ConnectionLayout.HEADER_ADDRESS_Y, 0xAAAAAA);
 
         if (!isConnected) {
-            File qrFile = getQrCodeFile();
-            renderQrPanel(guiGraphics, layout, qrFile);
+            renderQrPanel(guiGraphics, layout, server.connection().qrUrl());
             renderConnectionHelp(guiGraphics, layout);
         } else {
             this.maxHelpScroll = 0;
             this.helpScrollOffset = 0;
         }
 
-        // 连接信息
-        if (isConnected) {
-            String clientId = server.getConnectedClientId();
-            if (clientId != null) {
-                guiGraphics.drawCenteredString(this.font, Component.translatable("label.dglabcraft.device", clientId), centerX, 90, 0xAAAAAA);
-            }
-        }
-
     }
 
-    private File getQrCodeFile() {
-        File qrFile = QRCodeGenerator.getQrCodeFile();
-        if (qrFile != null) {
-            return qrFile;
-        }
-        return new File(Minecraft.getInstance().gameDirectory, "dglab-qrcode.png");
-    }
-
-    private boolean hasQrImageFile() {
-        return getQrCodeFile().isFile();
-    }
-
-    private boolean hasQrFolder() {
-        File qrFolder = getQrCodeFile().getParentFile();
-        return qrFolder != null && qrFolder.isDirectory();
-    }
-
-    private void renderQrPanel(GuiGraphics guiGraphics, ConnectionLayout.Layout layout, File qrFile) {
+    private void renderQrPanel(GuiGraphics guiGraphics, ConnectionLayout.Layout layout, String token) {
         ConnectionLayout.Rect panel = layout.qrPanel();
         ConnectionLayout.Rect qr = layout.qrImage();
         guiGraphics.fill(panel.x() - 2, panel.y() - 2, panel.right() + 2, panel.bottom() + 2, 0xFF111111);
         guiGraphics.fill(panel.x(), panel.y(), panel.right(), panel.bottom(), 0xFFFFFFFF);
 
-        if (!WebSocketServerManager.getInstance().pairingUrl().isEmpty() && qrFile.isFile() && loadQrTexture(qrFile)) {
-            guiGraphics.blit(qrTextureLocation, layout.qrImage().x(), layout.qrImage().y(),
-                layout.qrImage().width(), layout.qrImage().height(), 0.0F, 0.0F,
-                qrTextureWidth, qrTextureHeight, qrTextureWidth, qrTextureHeight);
-        } else {
+        if (!this.qr.draw(guiGraphics, token, qr.x(), qr.y(), qr.width())) {
             guiGraphics.drawCenteredString(this.font, Component.translatable("message.dglabcraft.scan_qr"),
                 qr.x() + qr.width() / 2, qr.y() + qr.height() / 2 - 4, 0x555555);
         }
@@ -337,38 +287,6 @@ public class AdvancedConnectionScreen extends Screen {
         guiGraphics.fill(trackX, thumbY, trackX + 2, thumbY + thumbHeight, 0xFFAAAAAA);
     }
 
-    private boolean loadQrTexture(File qrFile) {
-        long modifiedAt = qrFile.lastModified();
-        if (qrTextureLocation != null && qrTextureModifiedAt == modifiedAt) {
-            return true;
-        }
-
-        unloadQrTexture();
-
-        try (InputStream input = new FileInputStream(qrFile)) {
-            NativeImage image = NativeImage.read(input);
-            qrTextureWidth = image.getWidth();
-            qrTextureHeight = image.getHeight();
-            qrTextureLocation = this.minecraft.getTextureManager().register("dglabcraft_qrcode", new DynamicTexture(image));
-            qrTextureModifiedAt = modifiedAt;
-            return true;
-        } catch (IOException e) {
-            qrTextureLocation = null;
-            qrTextureModifiedAt = -1L;
-            return false;
-        }
-    }
-
-    private void unloadQrTexture() {
-        if (qrTextureLocation != null && this.minecraft != null) {
-            this.minecraft.getTextureManager().release(qrTextureLocation);
-        }
-        qrTextureLocation = null;
-        qrTextureModifiedAt = -1L;
-        qrTextureWidth = 0;
-        qrTextureHeight = 0;
-    }
-
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         ConnectionLayout.Layout layout = this.currentLayout != null
@@ -384,7 +302,7 @@ public class AdvancedConnectionScreen extends Screen {
 
     @Override
     public void removed() {
-        unloadQrTexture();
+        qr.close();
         super.removed();
     }
 

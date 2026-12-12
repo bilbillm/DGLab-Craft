@@ -1,8 +1,9 @@
 package com.lumoren.dglabcraft.gui;
 
 import com.lumoren.dglabcraft.config.ModConfig;
-import com.lumoren.dglabcraft.events.HeartbeatHandler;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.config.FeedbackSettings;
+import com.lumoren.dglabcraft.feedback.Effect;
+import com.lumoren.dglabcraft.network.FeedbackClient;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
@@ -112,18 +113,17 @@ public class DGLabCraftScreen extends Screen {
         this.list.addEntry(new SettingsList.HeaderEntry(t("header.dglabcraft.general_heartbeat")));
 
         // 手机APP强度上限（只读显示）
-        WebSocketServerManager ws = WebSocketServerManager.getInstance();
-        boolean isConnected = ws.isConnected();
+        var ws = FeedbackClient.getInstance().connection();
+        boolean isConnected = ws.connected();
         if (!isConnected) {
             this.appStrengthLabel = new SettingsList.LabelEntry(appStrengthDisconnectedText());
             this.effectiveStrengthLabel = new SettingsList.LabelEntry(effectiveStrengthDisconnectedText());
         } else {
-            int appMaxStrengthA = ws.getAppAMaxStrength();
-            int appMaxStrengthB = ws.getAppBMaxStrength();
+            int appMaxStrengthA = ws.limits().a;
+            int appMaxStrengthB = ws.limits().b;
             this.appStrengthLabel = new SettingsList.LabelEntry(appStrengthText(appMaxStrengthA, appMaxStrengthB));
 
             // 全局强度上限百分比 + 实际强度上限
-            int percentage = ModConfig.MAX_INTENSITY_PERCENTAGE.get().intValue();
             int effectiveMaxA = ModConfig.getEffectiveMaxIntensity(appMaxStrengthA);
             int effectiveMaxB = ModConfig.getEffectiveMaxIntensity(appMaxStrengthB);
             this.effectiveStrengthLabel = new SettingsList.LabelEntry(effectiveStrengthText(effectiveMaxA, effectiveMaxB));
@@ -135,8 +135,8 @@ public class DGLabCraftScreen extends Screen {
         this.lastConnected = isConnected;
         this.lastPercentage = ModConfig.MAX_INTENSITY_PERCENTAGE.get().intValue();
         if (isConnected) {
-            this.lastAppStrengthA = ws.getAppAMaxStrength();
-            this.lastAppStrengthB = ws.getAppBMaxStrength();
+            this.lastAppStrengthA = ws.limits().a;
+            this.lastAppStrengthB = ws.limits().b;
         }
 
         // 全局强度上限百分比滑块
@@ -172,9 +172,9 @@ public class DGLabCraftScreen extends Screen {
         );
 
         // 心跳触发阈值显示
-        float maxHealth = HeartbeatHandler.getCurrentMaxHealth();
+        float maxHealth = minecraft.player == null ? 20 : minecraft.player.getMaxHealth();
         int thresholdPercent = ModConfig.HEARTBEAT_THRESHOLD.get().intValue();
-        int triggerHealth = (int) Math.ceil(maxHealth * thresholdPercent / 100.0);
+        int triggerHealth = Effect.threshold(maxHealth, thresholdPercent);
         this.heartbeatThresholdLabel = new SettingsList.LabelEntry(heartbeatTriggerText(triggerHealth));
 
         Slider heartbeatSlider = new Slider(
@@ -188,363 +188,34 @@ public class DGLabCraftScreen extends Screen {
         this.list.addEntry(new SettingsList.RowEntry(thresholdSlider, heartbeatSlider));
         this.list.addEntry(this.heartbeatThresholdLabel);
 
-        // ===== 锐器与穿刺倍率 (fast_pinch) =====
-        this.list.addEntry(new SettingsList.HeaderEntry(t("header.dglabcraft.fast_pinch")));
-
-        // 仙人掌 + 甜浆果丛
-        Slider cactusSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.cactus"),
-            0, 5.0, ModConfig.CACTUS_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.CACTUS_MULTIPLIER.set(value);
-                ModConfig.save();
+        for (var group : FeedbackSettings.GROUPS) {
+            list.addEntry(new SettingsList.HeaderEntry(t("header.dglabcraft." + group.name())));
+            var entries = group.entries();
+            for (int i = 0; i < entries.size(); i += 2) {
+                var left = slider(entries.get(i), group.percent());
+                var right = i + 1 < entries.size() ? slider(entries.get(i + 1), group.percent()) : null;
+                list.addEntry(new SettingsList.RowEntry(left, right));
             }
-        );
-
-        Slider sweetberrySlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.sweetberry_bush"),
-            0, 5.0, ModConfig.SWEETBERRY_BUSH_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.SWEETBERRY_BUSH_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        this.list.addEntry(new SettingsList.RowEntry(cactusSlider, sweetberrySlider));
-
-        // 弓箭 + 三叉戟
-        Slider arrowSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.arrow"),
-            0, 5.0, ModConfig.ARROW_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.ARROW_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        Slider tridentSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.trident"),
-            0, 5.0, ModConfig.TRIDENT_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.TRIDENT_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        this.list.addEntry(new SettingsList.RowEntry(arrowSlider, tridentSlider));
-
-        // 钟乳石 + (空)
-        Slider stalagmiteSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.stalagmite"),
-            0, 5.0, ModConfig.STALAGMITE_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.STALAGMITE_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        this.list.addEntry(new SettingsList.RowEntry(stalagmiteSlider, null));
-
-        // ===== 钝器与撞击倍率 (beat) =====
-        this.list.addEntry(new SettingsList.HeaderEntry(t("header.dglabcraft.beat")));
-
-        // 跌落 + 生物攻击
-        Slider fallSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.fall"),
-            0, 5.0, ModConfig.FALL_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.FALL_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        Slider mobAttackSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.mob_attack"),
-            0, 5.0, ModConfig.MOB_ATTACK_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.MOB_ATTACK_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        this.list.addEntry(new SettingsList.RowEntry(fallSlider, mobAttackSlider));
-
-        // 玩家攻击 + 撞墙
-        Slider playerAttackSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.player_attack"),
-            0, 5.0, ModConfig.PLAYER_ATTACK_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.PLAYER_ATTACK_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        Slider flyIntoWallSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.fly_into_wall"),
-            0, 5.0, ModConfig.FLY_INTO_WALL_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.FLY_INTO_WALL_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        this.list.addEntry(new SettingsList.RowEntry(playerAttackSlider, flyIntoWallSlider));
-
-        // 爆炸 + 烟花
-        Slider explosionSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.explosion"),
-            0, 5.0, ModConfig.EXPLOSION_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.EXPLOSION_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        Slider fireworksSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.fireworks"),
-            0, 5.0, ModConfig.FIREWORKS_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.FIREWORKS_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        this.list.addEntry(new SettingsList.RowEntry(explosionSlider, fireworksSlider));
-
-        // ===== 高温与灼烧倍率 (burn) =====
-        this.list.addEntry(new SettingsList.HeaderEntry(t("header.dglabcraft.burn")));
-
-        // 着火 + 火中
-        Slider onFireSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.on_fire"),
-            0, 5.0, ModConfig.ON_FIRE_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.ON_FIRE_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        Slider inFireSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.in_fire"),
-            0, 5.0, ModConfig.IN_FIRE_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.IN_FIRE_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        this.list.addEntry(new SettingsList.RowEntry(onFireSlider, inFireSlider));
-
-        // 岩浆 + 烫脚
-        Slider lavaSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.lava"),
-            0, 5.0, ModConfig.LAVA_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.LAVA_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        Slider hotFloorSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.hot_floor"),
-            0, 5.0, ModConfig.HOT_FLOOR_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.HOT_FLOOR_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        this.list.addEntry(new SettingsList.RowEntry(lavaSlider, hotFloorSlider));
-
-        // ===== 挤压与砸击倍率 (compress) =====
-        this.list.addEntry(new SettingsList.HeaderEntry(t("header.dglabcraft.compress")));
-
-        // 墙内窒息 + 实体挤压
-        Slider inWallSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.in_wall"),
-            0, 5.0, ModConfig.IN_WALL_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.IN_WALL_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        Slider crammingSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.cramming"),
-            0, 5.0, ModConfig.CRAMMING_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.CRAMMING_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        this.list.addEntry(new SettingsList.RowEntry(inWallSlider, crammingSlider));
-
-        // 坠落方块 + 铁砧
-        Slider fallingBlockSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.falling_block"),
-            0, 5.0, ModConfig.FALLING_BLOCK_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.FALLING_BLOCK_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        Slider anvilSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.anvil"),
-            0, 5.0, ModConfig.ANVIL_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.ANVIL_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        this.list.addEntry(new SettingsList.RowEntry(fallingBlockSlider, anvilSlider));
-
-        // ===== 异常状态与缺氧倍率 (drown & tide) =====
-        this.list.addEntry(new SettingsList.HeaderEntry(t("header.dglabcraft.drown_tide")));
-
-        // 溺水 + 细雪冰冻
-        Slider drownSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.drown"),
-            0, 5.0, ModConfig.DROWN_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.DROWN_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        Slider freezeSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.freeze"),
-            0, 5.0, ModConfig.FREEZE_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.FREEZE_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        this.list.addEntry(new SettingsList.RowEntry(drownSlider, freezeSlider));
-
-        // 魔法 + 凋零
-        Slider magicSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.magic"),
-            0, 5.0, ModConfig.MAGIC_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.MAGIC_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        Slider witherSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.wither"),
-            0, 5.0, ModConfig.WITHER_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.WITHER_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        this.list.addEntry(new SettingsList.RowEntry(magicSlider, witherSlider));
-
-        // 龙息 + 饥饿
-        Slider dragonBreathSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.dragon_breath"),
-            0, 5.0, ModConfig.DRAGON_BREATH_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.DRAGON_BREATH_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        Slider starveSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.starve"),
-            0, 5.0, ModConfig.STARVE_MULTIPLIER.get(), 0.1, "x", value -> {
-                ModConfig.STARVE_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        this.list.addEntry(new SettingsList.RowEntry(dragonBreathSlider, starveSlider));
-
-        // ===== 环境维度反馈倍率 =====
-        this.list.addEntry(new SettingsList.HeaderEntry(t("header.dglabcraft.environment")));
-
-        // 下界 + 末地
-        Slider netherSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.nether"),
-            0, 100, ModConfig.NETHER_MULTIPLIER.get(), 1, "%", value -> {
-                ModConfig.NETHER_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        Slider endSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.end"),
-            0, 100, ModConfig.END_MULTIPLIER.get(), 1, "%", value -> {
-                ModConfig.END_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        this.list.addEntry(new SettingsList.RowEntry(netherSlider, endSlider));
-
-        // 传送门 + (空)
-        Slider portalSlider = new Slider(
-            0, 0, 190, 20, setting("setting.dglabcraft.portal"),
-            0, 100, ModConfig.PORTAL_MULTIPLIER.get(), 1, "%", value -> {
-                ModConfig.PORTAL_MULTIPLIER.set(value);
-                ModConfig.save();
-            }
-        );
-
-        this.list.addEntry(new SettingsList.RowEntry(portalSlider, null));
+        }
     }
 
-    /**
-     * 重置为默认值
-     */
+    private Slider slider(FeedbackSettings.Setting entry, boolean percent) {
+        return new Slider(0, 0, 190, 20, setting("setting.dglabcraft." + entry.label()),
+                0, percent ? 100 : 5, entry.value().get(), percent ? 1 : 0.1, percent ? "%" : "x", value -> {
+                    entry.value().set(value);
+                    ModConfig.save();
+                });
+    }
+
     private void resetToDefaults() {
-        // 全局
-        ModConfig.MAX_INTENSITY_PERCENTAGE.set(100.0);
-        ModConfig.SYNC_CHANNELS.set(true);
-
-        // 心跳
-        ModConfig.HEARTBEAT_THRESHOLD.set(30.0);
-        ModConfig.HEARTBEAT_MULTIPLIER.set(1.0);
-
-        // 锐器与穿刺
-        ModConfig.CACTUS_MULTIPLIER.set(1.0);
-        ModConfig.SWEETBERRY_BUSH_MULTIPLIER.set(1.0);
-        ModConfig.ARROW_MULTIPLIER.set(1.0);
-        ModConfig.TRIDENT_MULTIPLIER.set(1.0);
-        ModConfig.STALAGMITE_MULTIPLIER.set(1.0);
-
-        // 钝器与撞击
-        ModConfig.FALL_MULTIPLIER.set(1.0);
-        ModConfig.MOB_ATTACK_MULTIPLIER.set(1.0);
-        ModConfig.PLAYER_ATTACK_MULTIPLIER.set(1.0);
-        ModConfig.FLY_INTO_WALL_MULTIPLIER.set(1.0);
-        ModConfig.EXPLOSION_MULTIPLIER.set(1.0);
-        ModConfig.FIREWORKS_MULTIPLIER.set(1.0);
-
-        // 高温与灼烧
-        ModConfig.ON_FIRE_MULTIPLIER.set(1.0);
-        ModConfig.IN_FIRE_MULTIPLIER.set(1.0);
-        ModConfig.LAVA_MULTIPLIER.set(1.0);
-        ModConfig.HOT_FLOOR_MULTIPLIER.set(1.0);
-
-        // 挤压与窒息
-        ModConfig.IN_WALL_MULTIPLIER.set(1.0);
-        ModConfig.CRAMMING_MULTIPLIER.set(1.0);
-        ModConfig.FALLING_BLOCK_MULTIPLIER.set(1.0);
-        ModConfig.ANVIL_MULTIPLIER.set(1.0);
-
-        // 环境与缺氧
-        ModConfig.DROWN_MULTIPLIER.set(1.0);
-        ModConfig.FREEZE_MULTIPLIER.set(1.0);
-
-        // 魔法与毒素
-        ModConfig.MAGIC_MULTIPLIER.set(1.0);
-        ModConfig.WITHER_MULTIPLIER.set(1.0);
-        ModConfig.DRAGON_BREATH_MULTIPLIER.set(1.0);
-        ModConfig.STARVE_MULTIPLIER.set(1.0);
-
-        // 环境维度
-        ModConfig.NETHER_MULTIPLIER.set(20.0);
-        ModConfig.END_MULTIPLIER.set(20.0);
-        ModConfig.PORTAL_MULTIPLIER.set(20.0);
-
-        // Buff
-        ModConfig.BUFF_MULTIPLIER.set(1.0);
-
+        FeedbackSettings.reset();
         ModConfig.save();
-
-        // 重新初始化界面以反映新值
         this.rebuildWidgets();
     }
 
     @Override
     public void render(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
         this.renderBackground(guiGraphics);
-
-        // 检测强度上限变化并更新显示
-        updateStrengthLabels();
 
         // 渲染列表（原版泥土背景、阴影、滚动条由列表自动处理）
         this.list.render(guiGraphics, pMouseX, pMouseY, pPartialTick);
@@ -559,60 +230,29 @@ public class DGLabCraftScreen extends Screen {
     /**
      * 更新强度上限标签（实时检测变化）
      */
-    private void updateStrengthLabels() {
-        WebSocketServerManager ws = WebSocketServerManager.getInstance();
-        boolean isConnected = ws.isConnected();
+    @Override public void tick() {
+        super.tick();
+        var ws = FeedbackClient.getInstance().connection();
+        boolean isConnected = ws.connected();
 
-        // 检测连接状态变化
-        if (isConnected != this.lastConnected) {
-            this.lastConnected = isConnected;
-            if (isConnected) {
-                this.lastAppStrengthA = ws.getAppAMaxStrength();
-                this.lastAppStrengthB = ws.getAppBMaxStrength();
-            }
-            // 重建整个界面以反映连接状态变化
-            this.rebuildWidgets();
-            return;
-        }
-
-        // 检测强度上限变化
-        if (isConnected) {
-            int currentAppStrengthA = ws.getAppAMaxStrength();
-            int currentAppStrengthB = ws.getAppBMaxStrength();
-
-            if (currentAppStrengthA != this.lastAppStrengthA || currentAppStrengthB != this.lastAppStrengthB) {
-                this.lastAppStrengthA = currentAppStrengthA;
-                this.lastAppStrengthB = currentAppStrengthB;
-
-                // 更新标签文本
-                this.appStrengthLabel.setText(appStrengthText(currentAppStrengthA, currentAppStrengthB));
-
-                int effectiveMaxA = ModConfig.getEffectiveMaxIntensity(currentAppStrengthA);
-                int effectiveMaxB = ModConfig.getEffectiveMaxIntensity(currentAppStrengthB);
-                this.effectiveStrengthLabel.setText(effectiveStrengthText(effectiveMaxA, effectiveMaxB));
-            }
-        }
-
-        // 检测百分比变化
-        int currentPercentage = ModConfig.MAX_INTENSITY_PERCENTAGE.get().intValue();
-        if (currentPercentage != this.lastPercentage) {
-            this.lastPercentage = currentPercentage;
-            if (isConnected) {
-                int appStrengthA = ws.getAppAMaxStrength();
-                int appStrengthB = ws.getAppBMaxStrength();
-                int effectiveMaxA = ModConfig.getEffectiveMaxIntensity(appStrengthA);
-                int effectiveMaxB = ModConfig.getEffectiveMaxIntensity(appStrengthB);
-                this.effectiveStrengthLabel.setText(effectiveStrengthText(effectiveMaxA, effectiveMaxB));
-            }
+        int percentage = ModConfig.MAX_INTENSITY_PERCENTAGE.get().intValue();
+        int a = ws.limits().a, b = ws.limits().b;
+        if (isConnected != lastConnected || a != lastAppStrengthA || b != lastAppStrengthB || percentage != lastPercentage) {
+            lastConnected = isConnected;
+            lastAppStrengthA = a;
+            lastAppStrengthB = b;
+            lastPercentage = percentage;
+            appStrengthLabel.setText(isConnected ? appStrengthText(a, b) : appStrengthDisconnectedText());
+            effectiveStrengthLabel.setText(isConnected ? effectiveStrengthText(ModConfig.getEffectiveMaxIntensity(a),
+                    ModConfig.getEffectiveMaxIntensity(b)) : effectiveStrengthDisconnectedText());
         }
 
         // 检测心跳阈值变化
         int currentThresholdPercent = ModConfig.HEARTBEAT_THRESHOLD.get().intValue();
-        if (currentThresholdPercent != this.lastHeartbeatThreshold) {
-            this.lastHeartbeatThreshold = currentThresholdPercent;
-            // 更新心跳触发阈值显示
-            float maxHealth = HeartbeatHandler.getCurrentMaxHealth();
-            int triggerHealth = (int) Math.ceil(maxHealth * currentThresholdPercent / 100.0);
+        float maxHealth = minecraft.player == null ? 20 : minecraft.player.getMaxHealth();
+        int triggerHealth = Effect.threshold(maxHealth, currentThresholdPercent);
+        if (triggerHealth != this.lastHeartbeatThreshold) {
+            this.lastHeartbeatThreshold = triggerHealth;
             this.heartbeatThresholdLabel.setText(heartbeatTriggerText(triggerHealth));
         }
     }
@@ -662,7 +302,7 @@ public class DGLabCraftScreen extends Screen {
 
         @Override
         public int getRowWidth() {
-            return 400;
+            return Math.min(400, this.width - 24);
         }
 
         @Override

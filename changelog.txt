@@ -1,5 +1,14 @@
 # DGLab Craft Changelog
 
+## [1.2.0-beta.2] - 2026-12-13
+
+- Press K to pair through the official V3 relay. LAN remains available in Advanced.
+- Keep both routes silent until the app reports channel limits. Discard stale pairing codes and expired feedback.
+- Clear expired channels independently, reset health tracking across worlds and respawns, and respect zero multipliers.
+- Correct falling block and dragon breath mapping, dimension detection and duplicate powder snow feedback.
+- Use the same output snapshot for the HUD and diagnostics. Settings are accessible before pairing.
+- Bundle a standalone Java 8 feedback core in the Forge 1.20.1 client mod.
+
 ## [1.1.1] - 2026-07-11
 
 ### Added
