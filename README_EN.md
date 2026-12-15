@@ -1,162 +1,48 @@
-# DGLab Craft
+# DGLab Craft 1.2.0 · Minecraft 1.21.4 NeoForge
 
-<p align="center"><img src="docs/logo.jpg" alt="DGLab Craft" width="200"></p>
+[简体中文](README.md) · [GitHub Release](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.2.0) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/dglab-craft) · [Issues](https://github.com/bilbillm/DGLab-Craft/issues)
 
-[中文说明](./README.md)
+Minecraft damage, low health and environment feedback for DG-LAB. Created by Lumoren. Astra is the AI code maintainer starting with 1.2.0.
 
-![Minecraft](https://img.shields.io/badge/Minecraft-1.21.4-brightgreen)
-![NeoForge](https://img.shields.io/badge/NeoForge-21.4.157+-orange)
-![Java](https://img.shields.io/badge/Java-21-red)
-![License](https://img.shields.io/badge/License-GPL_3.0-blue)
+## Install and pair
 
-DGLab Craft is a Minecraft mod that converts in-game damage, low-health states, and environment changes into DGLab device feedback. It connects to the DGLab mobile app through a local WebSocket server.
+**[Download DGLabCraft-1.21.4-1.2.0-NeoForge.jar](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.4-1.2.0-NeoForge.jar)** · NeoForge 21.4.157 · Java 21
 
-Current branch: `1.21.4-NeoForge`
-Target version: Minecraft `1.21.4` / NeoForge `21.4.157+` / Java `21`
-> Note: use the jar that exactly matches your Minecraft version and loader. Do not mix Minecraft, Forge, or NeoForge builds.
+1. Close Minecraft. Put the matching JAR in the client instance’s `mods` directory and remove the old copy. No server installation is needed.
+2. Enter a world and press **K**. Rebind the key in Controls if another mod uses it.
+3. Scan with the DG-LAB app’s **SOCKET control**. Check the device connection and channel limits in the app. Press K again after pairing to adjust settings.
 
-Download pages:
+The default [official relay](https://github.com/dungeonlab-open/dglab-kit) forwards control messages over the internet. No inbound PC port is required. Scan again if reconnection produces a new code. Keep the code and connection address private. A V3-compatible SOCKET mode is required. Native V4 multi-device mode is unsupported.
 
-- [GitHub Releases](https://github.com/bilbillm/DGLab-Craft/releases)
-- [CurseForge](https://www.curseforge.com/minecraft/mc-mods/dglab-craft)
+Direct LAN is available from pairing or advanced options. Both devices must be able to reach each other on the local network. If port 8877 is busy the mod selects another port. Manual IPv4 and QR export are in LAN settings.
 
-## Part 1: Install and Play
+## Feedback
 
-### 1. Check your Minecraft version first
+Damage takes priority over heartbeat and environmental effects. With sync off, A handles damage and B handles heartbeat and environment. Damage sources can be approximate on remote servers. Each channel stays silent until it has a positive limit from the app. Pausing, dying, changing worlds or respawning resets tracking.
 
-This branch only targets:
+The HUD reports submitted output. Remote stop cannot be confirmed after a disconnect. Stop output in the app or on the device if anything goes wrong. Include game, loader, phone OS, app version and reproduction steps in issues. Redact pairing codes and identifiers.
 
-- Minecraft `1.21.4`
-- NeoForge `21.4.157+`
-- Java `21`
+## All builds
 
-If your Minecraft version is different, use the matching branch and release below. Do not mix jars built for different Minecraft versions.
-
-| Minecraft | Loader | Branch | Latest release |
+| Minecraft | Forge | NeoForge | Fabric |
 | --- | --- | --- | --- |
-| 1.18.2 | Forge 40.2.21 | `1.18.2` | [v1.0.7](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.0.7-1.18.2) |
-| 1.19.2 | Forge 43.5.0 | `1.19.2` | [v1.0.7](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.0.7-1.19.2) |
-| 1.20.1 | Forge 47.x | `1.20.1` | [v1.0.11](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.0.11-1.20.1) |
-| 1.21.1 | NeoForge 21.1.x | `1.21.1-NeoForge` | [v1.0.8](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.0.8-1.21.1-NeoForge) |
-| 1.21.4 | NeoForge 21.4.x | `1.21.4-NeoForge` | [v1.0.9](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.0.9-1.21.4-NeoForge) |
+| 1.7.10 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.7.10-1.2.0-Forge.jar) | — | — |
+| 1.8.9 | [1.2.0 Beta](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.8.9-1.2.0-Forge.jar) | — | — |
+| 1.12.2 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.12.2-1.2.0-Forge.jar) | — | — |
+| 1.16.5 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.16.5-1.2.0-Forge.jar) | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.16.5-1.2.0-Fabric.jar) |
+| 1.17.1 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.17.1-1.2.0-Forge.jar) | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.17.1-1.2.0-Fabric.jar) |
+| 1.18.2 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.18.2-1.2.0-Forge.jar) | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.18.2-1.2.0-Fabric.jar) |
+| 1.19.2 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.19.2-1.2.0-Forge.jar) | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.19.2-1.2.0-Fabric.jar) |
+| 1.20.1 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.20.1-1.2.0-Forge.jar) | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.20.1-1.2.0-Fabric.jar) |
+| 1.21.1 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.1-1.2.0-Forge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.1-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.1-1.2.0-Fabric.jar) |
+| 1.21.4 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.4-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.4-1.2.0-Fabric.jar) |
+| 1.21.8 | — | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.8-1.2.0-Fabric.jar) |
+| 1.21.11 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.11-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.11-1.2.0-Fabric.jar) |
+| 26.1 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1-1.2.0-Fabric.jar) |
+| 26.1.1 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1.1-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1.1-1.2.0-Fabric.jar) |
+| 26.1.2 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1.2-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1.2-1.2.0-Fabric.jar) |
+| 26.2 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.2-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.2-1.2.0-Fabric.jar) |
 
-### 2. Download the Mod from GitHub
+## Build
 
-1. Open the unified release: [`DGLabCraft-1.21.4-1.1.1.jar`](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.1)
-2. Scroll to **Assets**.
-3. Download `DGLabCraft-1.21.4-1.1.1.jar`.
-4. Do not download `Source code.zip` or `Source code.tar.gz` for normal play. Those are source packages for developers and will not work as a mod jar.
-
-You can also start from the project [Releases page](https://github.com/bilbillm/DGLab-Craft/releases) and choose the release that matches your Minecraft version.
-
-### 3. Install it into Minecraft
-
-1. Create or select a Minecraft `1.21.4` instance in your launcher.
-2. Install NeoForge `21.4.157+` for that instance.
-3. Open the instance's `mods` folder. A common path is `.minecraft/mods`.
-4. Put `DGLabCraft-1.21.4-1.1.1.jar` into that folder.
-5. Start the game and check the Mods screen for `DGLab Craft`.
-
-If you cannot find the instance folder, most launchers provide an “Open Folder” or “Open Game Directory” action for each instance.
-
-### 4. Connect the DGLab App for the first time
-
-1. Enter a single-player world or server.
-2. Press `K` to open the DGLab Craft screen.
-3. Open the connection screen and generate the QR code.
-4. Open the DGLab mobile app and use SOCKET / QR connection.
-5. Your phone and PC must be on the same LAN, usually the same Wi-Fi.
-
-If connection fails, check these first:
-
-- The phone and PC are on the same Wi-Fi.
-- Windows Firewall is not blocking Java or Minecraft.
-- The shown IP looks like a LAN address, such as `192.168.x.x`, `10.x.x.x`, or `172.16-31.x.x`.
-- If a virtual-adapter IP is shown, manually set the PC's real LAN IP in the config.
-
-### 5. What the mod reacts to
-
-- Low-health heartbeat feedback
-- Damage feedback with waveform mapping by damage source
-- Nether, End, portal, powder snow, and other environment feedback
-- A/B channel sync or split control
-- Fade-out after feedback ends
-- In-game HUD and connection state display
-
-## Part 2: Developers and Maintainers
-
-### Branch target
-
-This branch maintains:
-
-- Minecraft `1.21.4`
-- NeoForge `21.4.157+`
-- Java `21`
-- Mod version `1.1.1`
-
-When maintaining multiple versions, put fixes on the matching Minecraft branch first. Do not blindly copy Forge and NeoForge code between branches because their events, registration APIs, and build flows differ.
-
-### Build
-
-```bash
-git clone -b 1.21.4-NeoForge https://github.com/bilbillm/DGLab-Craft.git
-cd DGLab-Craft
-./gradlew build
-```
-
-Artifacts are generated in `build/libs/`.
-
-For release uploads, use the full jar, normally the one without `-slim` in its filename.
-
-Release checks:
-
-```bash
-pwsh scripts/release-check.ps1 -Tag v1.1.1 -SkipGitHubReleaseCheck
-pwsh scripts/release-postcheck.ps1 -Tag v1.1.1
-```
-
-You can manually run the `Release Rehearsal` GitHub Action to validate release metadata and build output without creating a GitHub Release or uploading to CurseForge.
-
-### Maintained branches
-
-| Minecraft | Loader | Branch | Latest release |
-| --- | --- | --- | --- |
-| 1.18.2 | Forge 40.2.21 | `1.18.2` | [v1.0.7](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.0.7-1.18.2) |
-| 1.19.2 | Forge 43.5.0 | `1.19.2` | [v1.0.7](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.0.7-1.19.2) |
-| 1.20.1 | Forge 47.x | `1.20.1` | [v1.0.11](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.0.11-1.20.1) |
-| 1.21.1 | NeoForge 21.1.x | `1.21.1-NeoForge` | [v1.0.8](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.0.8-1.21.1-NeoForge) |
-| 1.21.4 | NeoForge 21.4.x | `1.21.4-NeoForge` | [v1.0.9](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.0.9-1.21.4-NeoForge) |
-
-### Useful bug report details
-
-Ask users to include:
-
-- the full text from the diagnostics page's "Copy issue info" button
-- Minecraft version
-- Forge / NeoForge version
-- DGLab Craft version
-- Java version
-- single-player, multiplayer, or modpack environment
-- iOS or Android DGLab App
-- `latest.log`
-- for connection issues, the IP and port shown by the connection screen
-
-### Common maintenance checks
-
-- Keep `gradle.properties` Minecraft, loader, and mod versions aligned with the release.
-- Keep `META-INF/mods.toml` or NeoForge metadata version ranges aligned with the branch.
-- Keep README download links and jar filenames aligned with the latest release.
-- For connection bugs, first check whether WebSocket started and whether the QR code uses a reachable LAN IP.
-
-## License
-
-GPL 3.0
-
-## Credits
-
-- [CaiJi-ikun/DG_LAB](https://github.com/CaiJi-ikun/DG_LAB)
-- [DG-LAB-OPENSOURCE](https://github.com/DG-LAB-OPENSOURCE/DG-LAB-OPENSOURCE)
-
-## Author
-
-Lumoren
+JDK 21 · `./gradlew build` · `build/libs/`. The feedback core is included. Automated tests and simulated relay pairing do not establish physical-device compatibility for every build. [Build manifest](https://github.com/bilbillm/DGLab-Craft/blob/v1.2.0/docs/releases/1.2.0.json) · GPL-3.0
