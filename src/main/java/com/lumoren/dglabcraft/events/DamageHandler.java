@@ -49,7 +49,7 @@ public class DamageHandler {
         if (player == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        if (!player.getUUID().equals(mc.player.getUUID())) return;
+        if (!mc.isSameThread() || player != mc.player) return;
         if (source == null) return;
 
         String normalizedSource = normalizeDamageSourceId(source.getMsgId());
