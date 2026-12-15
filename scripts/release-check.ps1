@@ -119,10 +119,13 @@ else {
             Write-Check "Tag matches gradle.properties."
         }
 
-        $expectedJar = "DGLabCraft-$minecraftVersion-$modVersion.jar"
+        $expectedJar = "DGLabCraft-$minecraftVersion-$modVersion-Forge.jar"
         $expectedJarPath = Join-Path 'build/libs' $expectedJar
         Write-Check "Expected release jar name: $expectedJarPath"
 
+        if ($RequireBuiltJar -and -not (Test-Path -LiteralPath $expectedJarPath -PathType Leaf)) {
+            Add-Error "Required release jar is missing: $expectedJarPath"
+        }
         if (Test-Path -LiteralPath 'build/libs') {
             $jarCandidates = @(Get-ChildItem -LiteralPath 'build/libs' -File -Filter '*.jar' |
                 Where-Object {
