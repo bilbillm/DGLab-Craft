@@ -1,7 +1,7 @@
 package com.lumoren.dglabcraft.gui;
 
 import com.lumoren.dglabcraft.config.ModConfig;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.network.FeedbackClient;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.gui.components.Button;
@@ -58,7 +58,7 @@ public class OverlayEditScreen extends Screen {
         drawCenteredString(poseStack, this.font, Component.translatable("message.dglabcraft.drag_overlay_hint"),
             this.width / 2, 32, 0xCCCCCC);
 
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
+        FeedbackClient.View server = FeedbackClient.getInstance().view();
         DGLabCraftHUD.renderHudPanel(poseStack, this.font, server, DGLabCraftHUD.hudRect(this.width, this.height), true);
         DGLabCraftHUD.renderWaveformPanel(poseStack, this.font, server, DGLabCraftHUD.waveformRect(this.width, this.height), true);
 
