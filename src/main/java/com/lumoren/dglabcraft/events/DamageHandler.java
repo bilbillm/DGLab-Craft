@@ -1,7 +1,8 @@
 package com.lumoren.dglabcraft.events;
 
 import com.lumoren.dglabcraft.config.DGLabConfig;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.network.FeedbackClient;
+import com.lumoren.dglabcraft.feedback.*;
 import com.lumoren.dglabcraft.util.WaveformManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -24,68 +25,13 @@ import org.slf4j.LoggerFactory;
 public class DamageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("DGLabCraft-DamageHandler");
-    private static final float MIN_DAMAGE_DELTA = 0.01f;
-    private static final int DAMAGE_DEBOUNCE_TICKS = 6;
     private static final int EVENT_SOURCE_MAX_AGE_TICKS = 40;
 
-    boolean updateSession(Object player, Object world) {
-        if (player != null && world != null && sessionPlayer == player && sessionWorld == world) return false;
-        sessionPlayer = player;
-        sessionWorld = world;
-        lastHealth = -1.0f;
-        tickCounter = 0;
-        lastDamageTriggerTick = -DAMAGE_DEBOUNCE_TICKS;
-        lastDamageSourceId = null;
-        lastDamageSourceTick = Integer.MIN_VALUE;
-        pendingFallingBlockSource = null;
-        pendingFallingBlockTick = Integer.MIN_VALUE;
-        return true;
-    }
-
-    private Object sessionPlayer;
-    private Object sessionWorld;
-    private float lastHealth = -1.0f;
     private int tickCounter = 0;
-    private int lastDamageTriggerTick = -DAMAGE_DEBOUNCE_TICKS;
     private String lastDamageSourceId;
     private int lastDamageSourceTick = Integer.MIN_VALUE;
     private String pendingFallingBlockSource;
     private int pendingFallingBlockTick = Integer.MIN_VALUE;
-
-    public void onClientTick(Minecraft mc) {
-        if (mc == null || mc.player == null || mc.level == null) {
-            updateSession(null, null);
-            return;
-        }
-        updateSession(mc.player, mc.level);
-
-        tickCounter++;
-        updatePendingFallingBlockSource(mc.player, mc);
-
-        Player player = mc.player;
-        float currentHealth = player.getHealth();
-
-        if (lastHealth < 0.0f) {
-            lastHealth = currentHealth;
-            return;
-        }
-
-        float healthDelta = lastHealth - currentHealth;
-        lastHealth = currentHealth;
-
-        if (healthDelta <= MIN_DAMAGE_DELTA) {
-            expireStaleDamageSource();
-            return;
-        }
-
-        if (tickCounter - lastDamageTriggerTick < DAMAGE_DEBOUNCE_TICKS) {
-            expireStaleDamageSource();
-            return;
-        }
-
-        lastDamageTriggerTick = tickCounter;
-        triggerDamageFeedback(player, healthDelta, mc);
-    }
 
     @SuppressWarnings("deprecation")
     public void cacheDamageSource(Player player, DamageSource source) {
@@ -105,51 +51,6 @@ public class DamageHandler {
         }
         lastDamageSourceTick = tickCounter;
         LOGGER.debug("原始伤害事件 source.getMsgId(): {}", lastDamageSourceId);
-    }
-
-    private void triggerDamageFeedback(Player player, float damage, Minecraft mc) {
-        String msgId = normalizeDamageSourceId(resolveDamageSourceId(player, mc));
-        String waveform = WaveformManager.getWaveformIdForDamage(msgId);
-        if ("default".equals(waveform)) {
-            waveform = "beat";
-        }
-
-        LOGGER.debug("伤害来源: {}, 伤害值: {}", msgId, damage);
-
-        WebSocketServerManager ws = WebSocketServerManager.getInstance();
-        float maxHealth = Math.max(player.getMaxHealth(), 1.0f);
-        double multiplier = getMultiplierForDamage(msgId);
-        float healthRatio = damage / maxHealth;
-
-        if (DGLabConfig.SYNC_CHANNELS.get()) {
-            int appMaxStrengthA = ws.getAppAMaxStrength();
-            int appMaxStrengthB = ws.getAppBMaxStrength();
-            int effectiveMaxA = DGLabConfig.getEffectiveMaxIntensity(appMaxStrengthA);
-            int effectiveMaxB = DGLabConfig.getEffectiveMaxIntensity(appMaxStrengthB);
-
-            int strengthA = (int)(effectiveMaxA * healthRatio * 2 * multiplier);
-            strengthA = Math.max(1, Math.min(strengthA, effectiveMaxA));
-
-            int strengthB = (int)(effectiveMaxB * healthRatio * 2 * multiplier);
-            strengthB = Math.max(1, Math.min(strengthB, effectiveMaxB));
-
-            LOGGER.debug("计算强度: A={}(上限{}), B={}(上限{}), WebSocket已连接: {}",
-                    strengthA, effectiveMaxA, strengthB, effectiveMaxB, ws.isConnected());
-
-            ws.requestSyncedEffect(WebSocketServerManager.EffectSource.DAMAGE, msgId, waveform, strengthA, strengthB);
-            FadeManager.updateDamage(strengthA, strengthB);
-        } else {
-            int appMaxStrength = ws.getAppAMaxStrength();
-            int effectiveMaxIntensity = DGLabConfig.getEffectiveMaxIntensity(appMaxStrength);
-
-            int strength = (int)(effectiveMaxIntensity * healthRatio * 2 * multiplier);
-            strength = Math.max(1, Math.min(strength, effectiveMaxIntensity));
-
-            LOGGER.debug("计算强度: {}, 有效上限: {}, 通道: A, WebSocket已连接: {}", strength, effectiveMaxIntensity, ws.isConnected());
-
-            ws.requestEffect(WebSocketServerManager.EffectSource.DAMAGE, msgId, "A", waveform, strength);
-            FadeManager.updateDamage(strength, 0);
-        }
     }
 
     private String resolveDamageSourceId(Player player, Minecraft mc) {
@@ -199,38 +100,7 @@ public class DamageHandler {
     }
 
     // package-private for testing
-    String normalizeDamageSourceId(String rawId) {
-        if (rawId == null || rawId.isEmpty()) {
-            return "mob";
-        }
-
-        String id = rawId.trim();
-        String lower = id.toLowerCase();
-
-        if (lower.contains(".")) {
-            lower = lower.split("\\.")[0];
-        }
-
-        return switch (lower) {
-            case "sweet_berry_bush" -> "sweetberrybush";
-            case "hot_floor" -> "hotFloor";
-            case "in_wall" -> "inWall";
-            case "falling_block" -> "fallingBlock";
-            case "dragon_breath" -> "dragonBreath";
-            case "fly_into_wall" -> "flyIntoWall";
-            case "mob_attack", "mobattack" -> "mob";
-            case "player_attack", "playerattack" -> "player";
-            case "indirect_magic", "indirectmagic" -> "magic";
-            case "onfire" -> "onFire";
-            case "infire" -> "inFire";
-            case "hotfloor" -> "hotFloor";
-            case "inwall" -> "inWall";
-            case "fallingblock" -> "fallingBlock";
-            case "dragonbreath" -> "dragonBreath";
-            case "flyintowall" -> "flyIntoWall";
-            default -> lower;
-        };
-    }
+    String normalizeDamageSourceId(String rawId) { return DamageTypes.normalize(rawId); }
 
     private String peekRecentDamageSource() {
         if (lastDamageSourceId == null) {
@@ -445,5 +315,56 @@ public class DamageHandler {
             default:
                 return 1.0;
         }
+    }
+    private final GameSession game = new GameSession();
+    private Object pairing;
+    private static float maximum = 20;
+    public static float getCurrentMaxHealth() { return maximum; }
+
+    private void resetHints() {
+        lastDamageSourceId = null; pendingFallingBlockSource = null; tickCounter = 0;
+    }
+
+    /** Called once at END_CLIENT_TICK, including ticks without a world. */
+    public void sample(Minecraft mc) {
+        FeedbackClient client = FeedbackClient.getInstance();
+        FeedbackEngine engine = client.advance();
+        com.lumoren.dglabcraft.network.DeviceLink.Snapshot link = client.observed();
+        Player player = mc.player;
+        if (player == null || mc.level == null || !player.isAlive() || mc.isPaused() || player.getHealth() <= 0
+                || !link.connected() || (link.limits().a == 0 && link.limits().b == 0)) {
+            if (pairing != null) client.endWorld();
+            pairing = null;
+            game.enter(null, null, 0);
+            resetHints();
+            return;
+        }
+        if (pairing != link.session()) game.enter(null, null, 0);
+        pairing = link.session();
+        if (game.enter(mc.level, player, player.getHealth())) {
+            client.endWorld();
+            resetHints();
+        }
+        maximum = player.getMaxHealth();
+        float loss = game.observe(player.getHealth());
+        tickCounter = (int) game.tick();
+        updatePendingFallingBlockSource(player, mc);
+        if (loss > 0) {
+            String id = DamageTypes.normalize(resolveDamageSourceId(player, mc));
+            lastDamageSourceId = null;
+            pendingFallingBlockSource = null;
+            engine.request(Effect.damage(id, loss, player.getMaxHealth(), getMultiplierForDamage(id)));
+        }
+        game.ambient(engine, player.getHealth(), maximum, DGLabConfig.HEARTBEAT_THRESHOLD.get(), DGLabConfig.HEARTBEAT_MULTIPLIER.get());
+        if (game.tick() % 10 != 0) return;
+        boolean nether = mc.level.dimension().equals(net.minecraft.world.level.Level.NETHER);
+        boolean end = mc.level.dimension().equals(net.minecraft.world.level.Level.END);
+        Object feet = mc.level.getBlockState(player.blockPosition().below()).getBlock();
+        Object body = mc.level.getBlockState(player.blockPosition()).getBlock();
+        boolean portal = feet == Blocks.NETHER_PORTAL || body == Blocks.NETHER_PORTAL;
+        boolean coldFeet = feet == Blocks.POWDER_SNOW, coldBody = body == Blocks.POWDER_SNOW;
+        game.environment(engine, nether ? "nether" : end ? "end" : null, portal, coldFeet, coldBody,
+                DGLabConfig.PORTAL_MULTIPLIER.get(), DGLabConfig.FREEZE_MULTIPLIER.get(),
+                nether ? DGLabConfig.NETHER_MULTIPLIER.get() : DGLabConfig.END_MULTIPLIER.get());
     }
 }
