@@ -1,77 +1,49 @@
-# DGLab Craft — Minecraft 1.8.9 Forge
+# DGLab Craft 1.2.0 Beta · Minecraft 1.8.9 Forge
 
-[English](README_EN.md) · [GitHub Releases](https://github.com/bilbillm/DGLab-Craft/releases) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/dglab-craft)
+[English](README_EN.md) · [GitHub Release](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.2.0) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/dglab-craft) · [Issues](https://github.com/bilbillm/DGLab-Craft/issues)
 
-将 Minecraft 的受伤、低血量和环境变化转换为 DG-LAB 反馈。
+把受伤、低血量和环境变化转换成 DG-LAB 反馈。原作者为大肥鱼（Lumoren），从 1.2.0 起由 Astra 担任 AI 代码维护者。[读维护者来信与更新说明](https://github.com/bilbillm/DGLab-Craft/blob/v1.2.0/docs/releases/1.2.0.md)
 
-- 分支：`1.8.9-Forge`
-- 模组：`1.1.4`
-- 游戏：Minecraft `1.8.9` / Forge 11.15.0.1659 / Java `8`
+## 安装与扫码
 
-> 1.8.9 为 beta；首次使用请先在独立实例测试。
+**[下载 DGLabCraft-1.8.9-1.2.0-Forge.jar](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.8.9-1.2.0-Forge.jar)**　Forge 11.15.0.1659 · Java 8
 
-## 安装
+1. 关闭游戏，把上面的 JAR 放入对应客户端实例的 `mods` 目录，移走旧版。无需安装到服务器。
+2. 进入世界，按 **K**。若按键冲突，在游戏的控制设置中重新绑定 DGLab Craft。
+3. 打开 DG-LAB App 的 **SOCKET 控制**扫码。显示已配对后，在 App 中确认设备连接和 A/B 通道上限，再回到游戏。再次按 K 可进入设置。
 
-1. 下载 [本分支的 1.1.4 发布包](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-1.8.9-Forge)，选择 `DGLabCraft-1.8.9-1.1.4.jar`，不要下载源码压缩包。
-2. 安装与游戏版本完全匹配的 Forge。
-3. 将模组放入该游戏实例的 `mods` 文件夹。不同 MC 版本和加载器的 JAR 不可混装；删除旧版重复包。
-4. 启动游戏、进入世界，在控制设置中确认“打开 DGLab Craft 设置”的绑定（默认 `K`）。
+默认通过 [DG-LAB 官方中继](https://github.com/dungeonlab-open/dglab-kit)转发控制消息。手机和电脑均需联网，可以使用不同网络，无需开放电脑的入站端口。中继掉线后自动重试，看到新码请重新扫描。不要分享二维码或连接地址。
 
-模组安装在客户端；普通联机服务器无需安装设备控制模块。远程联机按客户端实际掉血触发；原版不向客户端同步的精确伤害来源会使用本地状态推断，不能保证所有模组伤害都被精确分类。
+需要 V3 SOCKET 兼容入口。暂不支持原生 V4 多设备控制。若希望使用局域网直连，在扫码页或高级选项切换，两端须在同一可互访网络。默认端口 8877 被占用时会自动选择其他端口。局域网设置支持手动 IPv4 和导出当前二维码。
 
-## 设备与 App
+## 反馈与限制
 
-| 项目 | 当前兼容情况 |
-| --- | --- |
-| DG-LAB 主机 3.0 + DGLab App 3.x SOCKET 控制 | 当前支持路线 |
-| DGLab App 4.0 | 尚未适配；不可把扫码失败直接归因于 Java |
-| 郊狼 2.0、其他品牌设备 | 未验证，不承诺兼容 |
-| 基岩版、网易版 | 不支持此 Java 模组 |
-| Android 上的 FCL/Pojav Java 启动器 | 社区有可用反馈；未完成移动端兼容验证 |
+- 受伤优先于心跳，心跳优先于环境。关闭同步后 A 负责伤害，B 负责心跳和环境。游戏未同步伤害来源时，客户端只能根据环境和血量推断。
+- 全局上限按 App 各通道上限的百分比计算。未收到上限或上限为零时，对应通道保持静默。暂停、死亡、重生、切换世界会重建记录。
+- HUD 反映模组已提交的输出。断线后无法确认远端是否已经停止，异常时请在 App 或设备端停止输出。
+- 反馈问题时，请附 MC 版本、加载器、手机系统、App 版本和复现步骤，遮住二维码及设备信息。
 
-## 连接
-
-1. 手机与运行游戏的电脑连接同一局域网。游戏服务器的公网地址、樱花 FRP 地址不是设备连接地址。
-2. 进入世界后按 `K`，打开“连接设置”，手机 DGLab App 3.x 使用 SOCKET 控制扫描游戏内二维码。
-3. 无法扫描时可刷新、打开二维码图片或打开图片目录。存在虚拟网卡时填写电脑真实的局域网 IPv4 地址，再刷新二维码。
-4. 默认 WebSocket 端口为 `8877`。检查 Java 的防火墙放行和该端口占用；公司/校园 Wi-Fi 的设备隔离也可能阻止手机访问电脑。
-
-按键无反应时先检查加载器/API/JAR 是否匹配，再检查控制设置的冲突和输入法。模组会记录 `Registered key binding`；冲突会记录 `Key binding conflict` 并在进入世界后提示。报告问题时附 `latest.log`、启动器、MC/加载器/Java/模组版本、单人或联机及 App 版本。不要为所有版本统一降到 Java 17，应使用上表的游戏 Java。
-
-## 反馈设置
-
-- 支持按伤害类型设置倍率、A/B 通道同步或分开、低血量心跳、环境反馈及 HUD/波形显示。
-- 关闭心跳请将心跳阈值设为 `0`；仅受伤模式还需将下界、末地、传送门及细雪相关环境倍率设为 `0`。
-- 波形预览已经提供；自定义波形编辑/导入界面尚未实现。
-
-## 版本与加载器
+## 全部版本
 
 | Minecraft | Forge | NeoForge | Fabric |
 | --- | --- | --- | --- |
-| 1.7.10 | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-1.7.10-Forge) | — | — |
-| 1.8.9 | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-1.8.9-Forge) beta | — | — |
-| 1.12.2 | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-1.12.2-Forge) | — | — |
-| 1.16.5 | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-1.16.5-Forge) | — | [1.1.2](https://github.com/bilbillm/DGLab-Craft/releases) |
-| 1.17.1 | [1.1.1](https://github.com/bilbillm/DGLab-Craft/releases) | — | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-1.17.1-Fabric) |
-| 1.18.2 | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-1.18.2-Forge) | — | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-1.18.2-Fabric) |
-| 1.19.2 | [1.1.1](https://github.com/bilbillm/DGLab-Craft/releases) | — | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-1.19.2-Fabric) |
-| 1.20.1 | [1.1.1](https://github.com/bilbillm/DGLab-Craft/releases) | — | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-1.20.1-Fabric) |
-| 1.21.1 | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-1.21.1-Forge) | [1.1.1](https://github.com/bilbillm/DGLab-Craft/releases) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-1.21.1-Fabric) |
-| 1.21.4 | — | [1.1.1](https://github.com/bilbillm/DGLab-Craft/releases) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-1.21.4-Fabric) |
-| 1.21.8 | — | — | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-1.21.8-Fabric) |
-| 1.21.11 | — | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-1.21.11-NeoForge) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-1.21.11-Fabric) |
-| 26.1 | — | [1.1.2](https://github.com/bilbillm/DGLab-Craft/releases) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-26.1-Fabric) |
-| 26.1.1 | — | [1.1.2](https://github.com/bilbillm/DGLab-Craft/releases) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-26.1.1-Fabric) |
-| 26.1.2 | — | [1.1.2](https://github.com/bilbillm/DGLab-Craft/releases) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-26.1.2-Fabric) |
-| 26.2 | — | [1.1.2](https://github.com/bilbillm/DGLab-Craft/releases) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-26.2-Fabric) |
+| 1.7.10 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.7.10-1.2.0-Forge.jar) | — | — |
+| 1.8.9 | [1.2.0 Beta](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.8.9-1.2.0-Forge.jar) | — | — |
+| 1.12.2 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.12.2-1.2.0-Forge.jar) | — | — |
+| 1.16.5 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.16.5-1.2.0-Forge.jar) | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.16.5-1.2.0-Fabric.jar) |
+| 1.17.1 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.17.1-1.2.0-Forge.jar) | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.17.1-1.2.0-Fabric.jar) |
+| 1.18.2 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.18.2-1.2.0-Forge.jar) | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.18.2-1.2.0-Fabric.jar) |
+| 1.19.2 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.19.2-1.2.0-Forge.jar) | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.19.2-1.2.0-Fabric.jar) |
+| 1.20.1 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.20.1-1.2.0-Forge.jar) | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.20.1-1.2.0-Fabric.jar) |
+| 1.21.1 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.1-1.2.0-Forge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.1-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.1-1.2.0-Fabric.jar) |
+| 1.21.4 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.4-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.4-1.2.0-Fabric.jar) |
+| 1.21.8 | — | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.8-1.2.0-Fabric.jar) |
+| 1.21.11 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.11-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.11-1.2.0-Fabric.jar) |
+| 26.1 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1-1.2.0-Fabric.jar) |
+| 26.1.1 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1.1-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1.1-1.2.0-Fabric.jar) |
+| 26.1.2 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1.2-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1.2-1.2.0-Fabric.jar) |
+| 26.2 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.2-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.2-1.2.0-Fabric.jar) |
 
+## 构建与验证
 
-## 构建
-
-```powershell
-git clone -b 1.8.9-Forge https://github.com/bilbillm/DGLab-Craft.git
-cd DGLab-Craft
-./gradlew build
-```
-
-构建启动 JDK：`8`。产物在 `build/libs/`，选择完整可安装 JAR。发布前执行 `scripts/release-check.ps1 -Tag v1.1.4-1.8.9-Forge -RequireBuiltJar -SkipGitHubReleaseCheck`；发布后执行 `scripts/release-postcheck.ps1`。源码许可为 GPL-3.0。
+JDK 8 · `./gradlew build` · `build/libs/`。反馈核心已包含在模组内。自动测试与模拟客户端中继验证不覆盖所有实体设备组合。[架构说明](https://github.com/bilbillm/DGLab-Craft/blob/v1.2.0/docs/architecture.md) · [发布清单](https://github.com/bilbillm/DGLab-Craft/blob/v1.2.0/docs/releases/1.2.0.json) · GPL-3.0

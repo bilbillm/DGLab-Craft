@@ -72,12 +72,9 @@ if ([string]::IsNullOrWhiteSpace($minecraftVersion) -or [string]::IsNullOrWhiteS
 }
 
 if ($errors.Count -eq 0) {
-    $expectedTags = @("v$modVersion-$minecraftVersion")
+    $expectedTags = @("v$modVersion", "v$modVersion-$minecraftVersion")
     if ($properties.ContainsKey('neoforge_version')) {
         $expectedTags += "v$modVersion-$minecraftVersion-NeoForge"
-    }
-    if ($properties.ContainsKey('forge_version')) {
-        $expectedTags += "v$modVersion-$minecraftVersion-Forge"
     }
     if ($expectedTags -notcontains $Tag) {
         Add-Error "Tag '$Tag' does not match this branch. Expected one of: $($expectedTags -join ', ')."
@@ -88,7 +85,7 @@ if ($errors.Count -eq 0) {
 }
 
 if ($errors.Count -eq 0) {
-    $expectedJar = "DGLabCraft-$minecraftVersion-$modVersion.jar"
+    $expectedJar = "DGLabCraft-$minecraftVersion-$modVersion-Forge.jar"
     $release = Invoke-GhJson -Arguments @('release', 'view', $Tag, '--json', 'tagName,url,assets,isDraft')
     if ($null -eq $release) {
         Add-Error "GitHub Release '$Tag' was not found."
@@ -107,11 +104,8 @@ if ($errors.Count -eq 0) {
             $_.name -notlike '*-dev.jar' -and
             $_.name -notlike '*-all.jar'
         })
-        if ($jarAssets.Count -ne 1) {
-            Add-Error "Expected exactly one final release jar asset, found $($jarAssets.Count)."
-        }
-        elseif ($jarAssets[0].name -ne $expectedJar) {
-            Add-Error "GitHub Release jar '$($jarAssets[0].name)' does not match expected '$expectedJar'."
+        if ($jarAssets.name -notcontains $expectedJar) {
+            Add-Error "GitHub Release does not contain expected jar '$expectedJar'. Found: $(@($jarAssets.name) -join ', ')."
         }
         else {
             Write-Check "GitHub Release jar asset is current: $expectedJar"
