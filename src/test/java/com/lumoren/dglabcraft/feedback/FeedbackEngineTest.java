@@ -124,14 +124,14 @@ class FeedbackEngineTest {
         GameSession game = new GameSession();
         Object player = new Object(), level = new Object();
         assertTrue(game.enter(level, player, 20));
-        assertEquals(5, game.observe(15));
-        assertEquals(0, game.observe(14));
+        assertEquals(5, game.observe(15), 0.0f);
+        assertEquals(0, game.observe(14), 0.0f);
         assertFalse(game.enter(level, player, 14));
         assertTrue(game.enter(new Object(), player, 3));
-        assertEquals(0, game.observe(3));
-        assertEquals(1, game.observe(2));
+        assertEquals(0, game.observe(3), 0.0f);
+        assertEquals(1, game.observe(2), 0.0f);
         assertTrue(game.enter(level, new Object(), 1));
-        assertEquals(0, game.observe(1));
+        assertEquals(0, game.observe(1), 0.0f);
     }
 
     @Test void snowAtFeetAndBodySchedulesOnceAndCancelsOnExit() {
@@ -186,7 +186,7 @@ class FeedbackEngineTest {
         assertTrue(engine.snapshot().active());
         if (game.enter(level, new Object(), 2)) engine.stop();
         assertEquals(STOP, batches.get(1));
-        assertEquals(0, game.observe(2));
+        assertEquals(0, game.observe(2), 0.0f);
         engine.disconnect();
         engine.advance(Limits.UNKNOWN, 100, true);
         engine.request(damage("fall", 2, 20, 1));
