@@ -37,41 +37,6 @@ public class DamageHandler {
     private String pendingFallingBlockSource;
     private int pendingFallingBlockTick = Integer.MIN_VALUE;
 
-    public void onClientTick(Minecraft mc) {
-        if (mc.player == null || mc.level == null) return;
-
-        tickCounter++;
-        updatePendingFallingBlockSource(mc.player, mc);
-
-        Player player = mc.player;
-        float currentHealth = player.getHealth();
-
-        if (lastHealth < 0.0f) {
-            lastHealth = currentHealth;
-            return;
-        }
-
-        float healthDelta = lastHealth - currentHealth;
-        lastHealth = currentHealth;
-
-        if (healthDelta <= MIN_DAMAGE_DELTA) {
-            expireStaleDamageSource();
-            return;
-        }
-
-        if (tickCounter - lastDamageTriggerTick < DAMAGE_DEBOUNCE_TICKS) {
-            expireStaleDamageSource();
-            return;
-        }
-
-        lastDamageTriggerTick = tickCounter;
-        triggerDamageFeedback(player, healthDelta, mc);
-    }
-
-    /**
-     * LivingDamageEvent 在逻辑服务端触发 (单人/局域网主机有效),
-     * 仅用于缓存伤害来源以提升波形分类准确度
-     */
     @SubscribeEvent
     public void onLivingDamage(LivingDamageEvent event) {
         if (!(event.getEntityLiving() instanceof Player)) {
