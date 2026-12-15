@@ -1,169 +1,83 @@
 name: Publish Release
-
 on:
   release:
     types: [published]
   workflow_dispatch:
     inputs:
-      tag:
-        description: "Existing GitHub release tag to publish"
+      target:
+        description: "One exact Minecraft-loader target to retry"
         required: true
-        default: "v1.1.1"
-      release_type:
-        description: "CurseForge release type"
-        required: true
-        default: "release"
-        type: choice
-        options:
-          - release
-          - beta
-          - alpha
-      target_minecraft:
-        description: "Only publish this Minecraft version"
-        required: true
-        default: "all"
-        type: choice
-        options:
-          - all
-          - "1.16.5"
-          - "1.18.2"
-          - "1.19.2"
-          - "1.20.1"
-          - "1.21.1"
-          - "1.21.4"
-
+        type: string
 permissions:
   contents: read
-
 concurrency:
-  group: publish-release-${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+  group: publish-1.2.0-${{ github.event_name == 'release' && github.event.release.tag_name || inputs.target }}
   cancel-in-progress: false
-
 jobs:
+  manifest:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'v1.2.0'
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v1.2.0
+          persist-credentials: false
+      - id: select
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          builds = json.load(open("docs/releases/1.2.0.json"))
+          assert len(builds) == len({b["target"] for b in builds}) == 29
+          target = os.environ["TARGET"]
+          if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
+              builds = [b for b in builds if b["target"] == target]
+              assert len(builds) == 1
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print("matrix="+json.dumps({"include": builds}, separators=(",",":")), file=out)
+          PY
   publish:
-    name: Publish Minecraft ${{ matrix.minecraft }} ${{ matrix.loader }}
+    needs: manifest
+    name: Publish ${{ matrix.target }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - minecraft: "1.16.5"
-            loader: Forge
-            java: "8"
-            game-version: "Minecraft 1.16:1.16.5"
-            artifact-suffix: "-Forge"
-          - minecraft: "1.16.5"
-            loader: Fabric
-            java: "8"
-            game-version: "Minecraft 1.16:1.16.5"
-            artifact-suffix: "-Fabric"
-          - minecraft: "1.18.2"
-            loader: Forge
-            java: "17"
-            game-version: "Minecraft 1.18:1.18.2"
-            artifact-suffix: ""
-          - minecraft: "1.19.2"
-            loader: Forge
-            java: "17"
-            game-version: "Minecraft 1.19:1.19.2"
-            artifact-suffix: ""
-          - minecraft: "1.20.1"
-            loader: Forge
-            java: "17"
-            game-version: "Minecraft 1.20:1.20.1"
-            artifact-suffix: ""
-          - minecraft: "1.21.1"
-            loader: NeoForge
-            java: "21"
-            game-version: "Minecraft 1.21:1.21.1"
-            artifact-suffix: ""
-          - minecraft: "1.21.4"
-            loader: NeoForge
-            java: "21"
-            game-version: "Minecraft 1.21:1.21.4"
-            artifact-suffix: ""
-    env:
-      RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
-      RELEASE_TYPE: ${{ github.event_name == 'workflow_dispatch' && inputs.release_type || (github.event.release.prerelease && 'beta' || 'release') }}
-      MOD_VERSION: "1.1.1"
-
+      max-parallel: 3
+      matrix: ${{ fromJSON(needs.manifest.outputs.matrix) }}
     steps:
-      - name: Validate release and secret
-        if: github.event_name == 'release' || inputs.target_minecraft == 'all' || inputs.target_minecraft == matrix.minecraft
-        env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ "${RELEASE_TAG}" != "v${MOD_VERSION}" ]; then
-            echo "::error::This workflow publishes v${MOD_VERSION}; received ${RELEASE_TAG}"
-            exit 1
-          fi
-          if [ -z "${CF_API_TOKEN}" ]; then
-            echo "::error::Missing CF_API_TOKEN repository secret"
-            exit 1
-          fi
-
-      - name: Checkout release metadata
-        if: github.event_name == 'release' || inputs.target_minecraft == 'all' || inputs.target_minecraft == matrix.minecraft
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          ref: ${{ env.RELEASE_TAG }}
-
+          ref: v1.2.0
+          persist-credentials: false
       - name: Download exact GitHub release jar
-        if: github.event_name == 'release' || inputs.target_minecraft == 'all' || inputs.target_minecraft == matrix.minecraft
-        id: artifact
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
+          FILE: ${{ matrix.file }}
+          SHA: ${{ matrix.sha256 }}
         run: |
-          set -euo pipefail
-          artifact="DGLabCraft-${{ matrix.minecraft }}-${MOD_VERSION}${{ matrix.artifact-suffix }}.jar"
-          mkdir -p release-assets
-          gh release download "${RELEASE_TAG}" --pattern "${artifact}" --dir release-assets
-          test -f "release-assets/${artifact}"
-          echo "path=release-assets/${artifact}" >> "${GITHUB_OUTPUT}"
-
-      - name: Verify jar metadata
-        if: github.event_name == 'release' || inputs.target_minecraft == 'all' || inputs.target_minecraft == matrix.minecraft
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s "${{ steps.artifact.outputs.path }}"
-          unzip -t "${{ steps.artifact.outputs.path }}" >/dev/null
-
+          gh release download v1.2.0 --pattern "$FILE"
+          printf '%s  %s\n' "$SHA" "$FILE" | sha256sum -c -
+          unzip -tq "$FILE"
       - name: Read CurseForge changelog
-        if: github.event_name == 'release' || inputs.target_minecraft == 'all' || inputs.target_minecraft == matrix.minecraft
         id: notes
-        shell: bash
         run: |
-          set -euo pipefail
-          body="$(awk -v version="${MOD_VERSION}" '
-            BEGIN { in_section = 0 }
-            index($0, "## [" version "]") == 1 { in_section = 1 }
-            in_section && $0 == "---" { exit }
-            in_section { print }
-          ' changelog.txt)"
-          if [ -z "${body}" ]; then
-            body="DGLab Craft ${MOD_VERSION}"
-          fi
-          delimiter="CHANGELOG_$(date +%s%N)"
           {
-            echo "changelog<<${delimiter}"
-            printf '%s\n' "${body}"
-            echo "${delimiter}"
-          } >> "${GITHUB_OUTPUT}"
-
+            echo 'text<<END_DGLAB_NOTES'
+            cat docs/releases/1.2.0.md
+            echo 'END_DGLAB_NOTES'
+          } >> "$GITHUB_OUTPUT"
       - name: Upload jar to CurseForge
-        if: github.event_name == 'release' || inputs.target_minecraft == 'all' || inputs.target_minecraft == matrix.minecraft
         uses: itsmeow/curseforge-upload@v3
         with:
           token: ${{ secrets.CF_API_TOKEN }}
           project_id: "1538053"
           game_endpoint: minecraft
-          file_path: ${{ steps.artifact.outputs.path }}
-          game_versions: ${{ matrix.game-version }},Java ${{ matrix.java }},${{ matrix.loader }},Client
-          release_type: ${{ env.RELEASE_TYPE }}
-          display_name: DGLabCraft ${{ env.MOD_VERSION }} for Minecraft ${{ matrix.minecraft }} ${{ matrix.loader }}
-          changelog: ${{ steps.notes.outputs.changelog }}
+          file_path: ${{ matrix.file }}
+          game_versions: ${{ matrix.category }}:${{ matrix.game }},Java ${{ matrix.java }},${{ matrix.loader }},Client
+          release_type: ${{ matrix.channel }}
+          display_name: DGLabCraft 1.2.0 ${{ matrix.loader }} for Minecraft ${{ matrix.game }}
+          changelog: ${{ steps.notes.outputs.text }}
           changelog_type: markdown
