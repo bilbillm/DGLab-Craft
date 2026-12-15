@@ -1,8 +1,8 @@
 package com.lumoren.dglabcraft.gui;
 
 import com.lumoren.dglabcraft.config.ModConfig;
-import com.lumoren.dglabcraft.events.HeartbeatHandler;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.events.DamageHandler;
+import com.lumoren.dglabcraft.network.FeedbackClient;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
@@ -112,7 +112,7 @@ public class DGLabCraftScreen extends Screen {
         this.list.addEntry(new SettingsList.HeaderEntry(t("header.dglabcraft.general_heartbeat")));
 
         // 手机APP强度上限（只读显示）
-        WebSocketServerManager ws = WebSocketServerManager.getInstance();
+        FeedbackClient.View ws = FeedbackClient.getInstance().view();
         boolean isConnected = ws.isConnected();
         if (!isConnected) {
             this.appStrengthLabel = new SettingsList.LabelEntry(appStrengthDisconnectedText());
@@ -172,7 +172,7 @@ public class DGLabCraftScreen extends Screen {
         );
 
         // 心跳触发阈值显示
-        float maxHealth = HeartbeatHandler.getCurrentMaxHealth();
+        float maxHealth = DamageHandler.getCurrentMaxHealth();
         int thresholdPercent = ModConfig.HEARTBEAT_THRESHOLD.get().intValue();
         int triggerHealth = (int) Math.ceil(maxHealth * thresholdPercent / 100.0);
         this.heartbeatThresholdLabel = new SettingsList.LabelEntry(heartbeatTriggerText(triggerHealth));
@@ -560,7 +560,7 @@ public class DGLabCraftScreen extends Screen {
      * 更新强度上限标签（实时检测变化）
      */
     private void updateStrengthLabels() {
-        WebSocketServerManager ws = WebSocketServerManager.getInstance();
+        FeedbackClient.View ws = FeedbackClient.getInstance().view();
         boolean isConnected = ws.isConnected();
 
         // 检测连接状态变化
@@ -611,7 +611,7 @@ public class DGLabCraftScreen extends Screen {
         if (currentThresholdPercent != this.lastHeartbeatThreshold) {
             this.lastHeartbeatThreshold = currentThresholdPercent;
             // 更新心跳触发阈值显示
-            float maxHealth = HeartbeatHandler.getCurrentMaxHealth();
+            float maxHealth = DamageHandler.getCurrentMaxHealth();
             int triggerHealth = (int) Math.ceil(maxHealth * currentThresholdPercent / 100.0);
             this.heartbeatThresholdLabel.setText(heartbeatTriggerText(triggerHealth));
         }

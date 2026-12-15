@@ -15,7 +15,7 @@ class ModConfigTest {
      * appMaxStrength × MAX_INTENSITY_PERCENTAGE / 100
      */
     private static int computeEffectiveMax(int appMaxStrength, int percentage) {
-        return appMaxStrength * percentage / 100;
+        return com.lumoren.dglabcraft.feedback.Limits.effective(appMaxStrength, percentage);
     }
 
     @Test
