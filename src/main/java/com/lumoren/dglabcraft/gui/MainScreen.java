@@ -1,7 +1,7 @@
 package com.lumoren.dglabcraft.gui;
 
 import com.lumoren.dglabcraft.config.ModConfig;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.network.FeedbackClient;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 
@@ -18,10 +18,8 @@ public class MainScreen extends GuiScreen {
     @Override
     public void initGui() {
         buttonList.clear();
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
-        if (!server.isConnected()) {
-            server.generateQrUrl();
-        }
+        FeedbackClient.View server = FeedbackClient.getInstance().view();
+
         int centerX = width / 2;
         int buttonWidth = 200;
         int startY = height / 2 - 55;
@@ -61,7 +59,7 @@ public class MainScreen extends GuiScreen {
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
         drawCenteredString(fontRendererObj, "DGLab Craft", width / 2, 30, 0xFFFFFF);
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
+        FeedbackClient.View server = FeedbackClient.getInstance().view();
         drawCenteredString(fontRendererObj, server.isConnected() ? "已连接" : "正在等待连接", width / 2, 50, server.isConnected() ? 0x55FF88 : 0xFFFF55);
         drawCenteredString(fontRendererObj, server.resolveConnectionHost() + ":" + server.getPort(), width / 2, height - 20, 0x888888);
         super.drawScreen(mouseX, mouseY, partialTicks);

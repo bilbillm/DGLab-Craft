@@ -89,7 +89,7 @@ processResources {
 sourceSets {
     test {
         java.srcDirs = ['src/test/java']
-        java.include '**/LegacyDamageHistoryTest.java', '**/LegacyEffectArbitrationTest.java'
+        java.include '**/feedback/*Test.java', '**/WaveformManagerTest.java'
         resources.srcDirs = []
     }
 }

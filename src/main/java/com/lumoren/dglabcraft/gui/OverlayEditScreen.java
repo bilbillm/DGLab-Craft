@@ -1,7 +1,7 @@
 package com.lumoren.dglabcraft.gui;
 
 import com.lumoren.dglabcraft.config.ModConfig;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.network.FeedbackClient;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 
@@ -110,7 +110,7 @@ public class OverlayEditScreen extends GuiScreen {
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
         drawCenteredString(fontRendererObj, "拖动叠加层，拖边框调整大小", width / 2, 18, 0xFFFFFF);
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
+        FeedbackClient.View server = FeedbackClient.getInstance().view();
         DGLabCraftHUD.renderHudPanel(fontRendererObj, server, hudRect, true);
         DGLabCraftHUD.renderWaveformPanel(fontRendererObj, server, waveformRect, true);
         super.drawScreen(mouseX, mouseY, partialTicks);
