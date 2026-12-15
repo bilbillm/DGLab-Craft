@@ -1,6 +1,6 @@
-# DGLab Craft 1.2.0-beta.2 架构与验证
+# DGLab Craft 1.2.0 架构与验证
 
-适用范围为 Minecraft 1.20.1 Forge，基于 `7eb27ae`。其他分支仍使用各自的实现。[术语](../CONTEXT.md) · [原分阶段计划](refactoring-plan-2026-10-24.md)
+适用范围为 Minecraft 1.20.1 Forge，基于 `7eb27ae`。其他 28 个组合复用同一份反馈核心源码，并按游戏 API 适配采样、扫码界面和配置。各安装包的源码提交、校验值和测试计数见[发布清单](releases/1.2.0.json)。[术语](../CONTEXT.md) · [原分阶段计划](refactoring-plan-2026-10-24.md)
 
 ## 一次伤害经过哪里
 
@@ -61,9 +61,9 @@ flowchart LR
 ./gradlew.bat -p feedback-core test
 ./gradlew.bat build
 ./gradlew.bat relaySmoke
-./scripts/release-check.ps1 -Tag v1.2.0-beta.2 -RequireBuiltJar -SkipGitHubReleaseCheck
+./scripts/release-check.ps1 -Tag v1.2.0 -RequireBuiltJar -SkipGitHubReleaseCheck
 ```
 
 本次在 Windows 下用 JDK 21 启动 Gradle，JDK 17 工具链编译 Forge。独立核心为 Java 8 字节码，未在 Java 8 运行时实测。`verifyModJar` 读取重映射后的成品，核查模组版本、核心、适配器和嵌套依赖。`relaySmoke` 是可选联网测试，使用两个模拟客户端，只发送清空与零强度。
 
-**本轮验证**　57 项核心测试、79 项 Forge 侧测试和 1 项官方中继实连测试通过。两项回归用例在原版本上先行失败，分别覆盖未报告上限和掉落方块波形。二维码按 124、176 和 400 像素回读。尚未在游戏窗口与实体手机、设备上完成端到端验收，未验证其他加载器和其他 Minecraft 版本。
+**本轮验证**　57 项核心测试、79 项 Forge 侧测试和 1 项官方中继实连测试通过。两项回归用例在原版本上先行失败，分别覆盖未报告上限和掉落方块波形。二维码按 124、176 和 400 像素回读。尚未在游戏窗口与实体手机、设备上完成端到端验收，其他组合的自动测试见发布清单。
