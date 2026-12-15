@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ModConfigTest {
     private static int computeEffectiveMax(int appMaxStrength, int percentage) {
-        return appMaxStrength * percentage / 100;
+        return com.lumoren.dglabcraft.feedback.Limits.effective(appMaxStrength, percentage);
     }
 
     @Test

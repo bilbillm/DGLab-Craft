@@ -31,8 +31,7 @@ public class ModConfig {
      * 公式: appMaxStrength × MAX_INTENSITY_PERCENTAGE / 100
      */
     public static int getEffectiveMaxIntensity(int appMaxStrength) {
-        int percentage = MAX_INTENSITY_PERCENTAGE.get().intValue();
-        return appMaxStrength * percentage / 100;
+        return com.lumoren.dglabcraft.feedback.Limits.effective(appMaxStrength, MAX_INTENSITY_PERCENTAGE.get());
     }
 
     // ========== 全局设置 ==========
@@ -53,6 +52,7 @@ public class ModConfig {
     public static final ForgeConfigSpec.ConfigValue<String> WS_HOST;
     public static final ForgeConfigSpec.ConfigValue<Integer> WS_PORT;
     public static final ForgeConfigSpec.ConfigValue<Boolean> WS_ENABLED;
+    public static final ForgeConfigSpec.ConfigValue<Boolean> WS_RELAY_ENABLED;
 
     // ========== 锐器与穿刺 (fast_pinch) ==========
     public static final ForgeConfigSpec.ConfigValue<Double> CACTUS_MULTIPLIER;
@@ -142,6 +142,7 @@ public class ModConfig {
                 .define("host", "localhost");
         WS_PORT = builder.comment("WebSocket 服务器端口")
                 .define("port", 8877);
+        WS_RELAY_ENABLED = builder.define("relayEnabled", true);
         WS_ENABLED = builder.comment("是否启用 WebSocket 连接")
                 .define("enabled", true);
         builder.pop();
