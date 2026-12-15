@@ -1,0 +1,163 @@
+name: Build player jars
+on:
+  push:
+    branches: ['codex/release-1.2.0']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        include:
+          - target: "1.12.2-Forge"
+            ref: "2a84fa394c3b3b60444f945ea98c8cab885d0fd2"
+            java: "8"
+            runtime: "8"
+          - target: "1.16.5-Fabric"
+            ref: "7cb1d5289a0aeaeaca936fe11ade9a9b3baa3368"
+            java: "17"
+            runtime: "21"
+          - target: "1.16.5-Forge"
+            ref: "e27fc4b05e0329e24f54beda5ff49bd29969ab31"
+            java: "17"
+            runtime: "21"
+          - target: "1.17.1-Fabric"
+            ref: "caf075f9ff411a7c71882baecf95e9e38305a540"
+            java: "17"
+            runtime: "21"
+          - target: "1.17.1-Forge"
+            ref: "07df016fb30300286f78dc350ef7cc1008fc5879"
+            java: "17"
+            runtime: "21"
+          - target: "1.18.2-Fabric"
+            ref: "bf36ae821593dd395644f1d0dd9be04e604b2aac"
+            java: "17"
+            runtime: "21"
+          - target: "1.18.2-Forge"
+            ref: "9b9cf3964173d2e7b60d2e29245281eda602112e"
+            java: "17"
+            runtime: "21"
+          - target: "1.19.2-Fabric"
+            ref: "03e926c9d8a748a0e5069ceef8ff0cc34d97cdec"
+            java: "17"
+            runtime: "21"
+          - target: "1.19.2-Forge"
+            ref: "69ff99536cb5959cd0b3462e1fc1da0384db7220"
+            java: "17"
+            runtime: "21"
+          - target: "1.20.1-Fabric"
+            ref: "8c63444bf86ebf0a935ca029855981b464d32a77"
+            java: "17"
+            runtime: "21"
+          - target: "1.20.1-Forge"
+            ref: "${{ github.sha }}"
+            java: "17"
+            runtime: "21"
+          - target: "1.21.1-Fabric"
+            ref: "ff1e611090c016969583b480ebc222b7825662ce"
+            java: "21"
+            runtime: "21"
+          - target: "1.21.1-Forge"
+            ref: "4d6e899cc6e10e958172c8ff8489621bb3ccb204"
+            java: "21"
+            runtime: "21"
+          - target: "1.21.1-NeoForge"
+            ref: "db128324a3070ed37cfd1a44efab78e257ff7ab3"
+            java: "21"
+            runtime: "21"
+          - target: "1.21.11-Fabric"
+            ref: "c28081a2d5a0f1721765f3f33a8ff94bb502c77c"
+            java: "21"
+            runtime: "21"
+          - target: "1.21.11-NeoForge"
+            ref: "71db312c0ec9b4b5121584a313555c69582425ba"
+            java: "21"
+            runtime: "21"
+          - target: "1.21.4-Fabric"
+            ref: "fca17a084efa497c26cc8b9b3596b79617a8c420"
+            java: "21"
+            runtime: "21"
+          - target: "1.21.4-NeoForge"
+            ref: "9468b39fca43e91a4dd82512f7c0a487d4b6702e"
+            java: "21"
+            runtime: "21"
+          - target: "1.21.8-Fabric"
+            ref: "51e3187d7cbce1ce9851cbeea5fdafe7df4048f0"
+            java: "21"
+            runtime: "21"
+          - target: "1.7.10-Forge"
+            ref: "6d8be627949451bce1fd8f672bd8106aec920c86"
+            java: "8"
+            runtime: "8"
+          - target: "1.8.9-Forge"
+            ref: "7bd94ed500df51b518742078ae84aa9233e1cd4a"
+            java: "8"
+            runtime: "8"
+          - target: "26.1-Fabric"
+            ref: "4db71854311e2a5be3a24ebcf8b49657d06d2747"
+            java: "25"
+            runtime: "25"
+          - target: "26.1-NeoForge"
+            ref: "7b814e0abdca21fdd3924d7559865fdbd6aefc47"
+            java: "25"
+            runtime: "25"
+          - target: "26.1.1-Fabric"
+            ref: "5877bc79ac38fda116199c6af65ac4d44b73e3ff"
+            java: "25"
+            runtime: "25"
+          - target: "26.1.1-NeoForge"
+            ref: "d43695f76791668895cab740fae9d207be48082b"
+            java: "25"
+            runtime: "25"
+          - target: "26.1.2-Fabric"
+            ref: "81c83a71438d7c59bf422f9ac7b1a1ffeeb0c2d1"
+            java: "25"
+            runtime: "25"
+          - target: "26.1.2-NeoForge"
+            ref: "f627b465d136254acfb27f902afcba8470c320fd"
+            java: "25"
+            runtime: "25"
+          - target: "26.2-Fabric"
+            ref: "731ab91c7ada603d5d75292b4d200e2efd8d4401"
+            java: "25"
+            runtime: "25"
+          - target: "26.2-NeoForge"
+            ref: "5a92829465c8372c3e3f65674c7fe224a823e7d9"
+            java: "25"
+            runtime: "25"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          path: client
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            ${{ matrix.java }}
+            ${{ matrix.runtime }}
+      - name: Build and test
+        working-directory: client
+        run: |
+          bash gradlew build --no-daemon --console=plain > build.log 2>&1 || { tail -n 100 build.log; exit 1; }
+          tail -n 8 build.log
+          python3 ../scripts/verify-player.py '${{ matrix.target }}' "$(git rev-parse HEAD)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            client/distribution/*
+            client/build.log
+            client/build/test-results/test/*.xml
+          retention-days: 10
