@@ -1,7 +1,7 @@
 package com.lumoren.dglabcraft.gui;
 
 import com.lumoren.dglabcraft.config.DGLabConfig;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.network.FeedbackClient;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -26,10 +26,8 @@ public class MainScreen extends Screen {
     protected void init() {
         super.init();
 
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
-        if (!server.isConnected()) {
-            server.generateQrUrl();
-        }
+        FeedbackClient.View server = FeedbackClient.getInstance().view();
+
 
         int centerX = this.width / 2;
         int buttonWidth = 200;
@@ -104,7 +102,7 @@ public class MainScreen extends Screen {
         int centerX = this.width / 2;
         guiGraphics.drawCenteredString(this.font, Component.literal("DGLab Craft"), centerX, 30, 0xFFFFFF);
 
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
+        FeedbackClient.View server = FeedbackClient.getInstance().view();
         Component statusText;
         int statusColor;
         if (server.isConnected()) {
