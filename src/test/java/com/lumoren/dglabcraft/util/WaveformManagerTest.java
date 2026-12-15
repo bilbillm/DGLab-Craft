@@ -115,7 +115,7 @@ public class WaveformManagerTest {
         for (String wave : java.util.Arrays.asList("fast_pinch", "beat", "burn", "compress", "drown", "tide",
                 "breath", "heartbeat", "pinch_intensify")) {
             java.util.List<String> data = manager.getWaveform(wave);
-            assertNotSame(manager.getWaveform("default"), data, wave);
+            assertNotSame(wave, manager.getWaveform("default"), data);
             assertThrows(UnsupportedOperationException.class, () -> data.clear());
         }
     }
