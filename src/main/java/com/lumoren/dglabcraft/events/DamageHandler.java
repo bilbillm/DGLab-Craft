@@ -18,8 +18,8 @@ import net.minecraft.world.GameRules;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
 
 import java.util.List;
 
@@ -32,7 +32,7 @@ import java.util.List;
  */
 public class DamageHandler {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger("DGLabCraft-DamageHandler");
+    private static final Logger LOGGER = LogManager.getLogger("DGLabCraft-DamageHandler");
     private static final int EVENT_SOURCE_MAX_AGE_TICKS = 40;
 
     private int tickCounter = 0;
