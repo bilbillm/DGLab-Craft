@@ -156,10 +156,10 @@ public class RulesTest {
 
     @Test
     public void parseStrengthMessage_garbageInput_noCrash() {
-        assertDoesNotThrow(() -> limits = limits.report("garbage"));
-        assertDoesNotThrow(() -> limits = limits.report("strength-xyz"));
-        assertDoesNotThrow(() -> limits = limits.report("strength-1+2"));
-        assertDoesNotThrow(() -> limits = limits.report(""));
+        limits = limits.report("garbage");
+        limits = limits.report("strength-xyz");
+        limits = limits.report("strength-1+2");
+        limits = limits.report("");
     }
 
     @Test
