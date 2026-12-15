@@ -2,7 +2,7 @@ package com.lumoren.dglabcraft.gui;
 
 import com.lumoren.dglabcraft.ClientModEvents;
 import com.lumoren.dglabcraft.config.DGLabConfig;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.network.FeedbackClient;
 import com.lumoren.dglabcraft.util.WaveformManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -51,7 +51,7 @@ public class DGLabCraftHUD {
 
         int screenWidth = guiGraphics.guiWidth();
         int screenHeight = guiGraphics.guiHeight();
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
+        FeedbackClient.View server = FeedbackClient.getInstance().view();
 
         if (DGLabConfig.HUD_ENABLED.get()) {
             renderHudPanel(guiGraphics, mc.font, server, hudRect(screenWidth, screenHeight), false);
@@ -94,7 +94,7 @@ public class DGLabCraftHUD {
             OverlayLayout.WAVEFORM_WIDTH, OverlayLayout.WAVEFORM_HEIGHT, DGLabConfig.WAVEFORM_SCALE.get(), screenWidth, screenHeight);
     }
 
-    static void renderHudPanel(GuiGraphics guiGraphics, Font font, WebSocketServerManager server,
+    static void renderHudPanel(GuiGraphics guiGraphics, Font font, FeedbackClient.View server,
                                OverlayLayout.Rect rect, boolean editing) {
         drawPanel(guiGraphics, rect, editing);
         renderScaled(guiGraphics, rect, OverlayLayout.HUD_WIDTH, () -> {
@@ -116,7 +116,7 @@ public class DGLabCraftHUD {
         });
     }
 
-    static void renderWaveformPanel(GuiGraphics guiGraphics, Font font, WebSocketServerManager server,
+    static void renderWaveformPanel(GuiGraphics guiGraphics, Font font, FeedbackClient.View server,
                                     OverlayLayout.Rect rect, boolean editing) {
         drawPanel(guiGraphics, rect, editing);
         renderScaled(guiGraphics, rect, OverlayLayout.WAVEFORM_WIDTH, () -> {
@@ -163,7 +163,7 @@ public class DGLabCraftHUD {
         renderPulseBars(guiGraphics, timelineFor(channel).history(), waveX, waveY, waveWidth, waveHeight, animationTime);
     }
 
-    private static ChannelPreview channelPreview(WebSocketServerManager server, String channel) {
+    private static ChannelPreview channelPreview(FeedbackClient.View server, String channel) {
         if (!server.isConnected()) {
             return ChannelPreview.idle();
         }

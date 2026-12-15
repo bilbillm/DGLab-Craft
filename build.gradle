@@ -2,7 +2,7 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
-    id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
+    id 'net.minecraftforge.gradle' version '6.0.54'
 }
 
 version = mod_version
@@ -96,10 +96,15 @@ dependencies {
     }
 
     // 指示 Forge 打包进 jar 内部的声明
-    jarJar(group: 'org.java-websocket', name: 'Java-WebSocket', version: '[1.5.4, 2.0)')
-    jarJar(group: 'com.google.zxing', name: 'core', version: '[3.5.1, 4.0)')
+    jarJar(group: 'org.java-websocket', name: 'Java-WebSocket', version: '[1.5.4, 2.0)') {
+        transitive = false
+        exclude group: 'org.slf4j', module: 'slf4j-api'
+        jarJar.pin(it, '1.5.4')
+    }
+    jarJar(group: 'com.google.zxing', name: 'core', version: '[3.5.1, 4.0)') {
+        jarJar.pin(it, '3.5.1')
+    }
 
-    // 测试框架
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
@@ -181,4 +186,9 @@ build.finalizedBy removeSlimJars
 tasks.named('jarJar') {
     enabled = true
     archiveClassifier = ''
+}
+
+configurations.jarJar {
+    transitive = false
+    resolutionStrategy.force 'org.java-websocket:Java-WebSocket:1.5.4', 'com.google.zxing:core:3.5.1'
 }

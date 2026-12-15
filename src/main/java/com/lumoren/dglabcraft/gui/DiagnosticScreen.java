@@ -1,7 +1,7 @@
 package com.lumoren.dglabcraft.gui;
 
 import com.lumoren.dglabcraft.config.DGLabConfig;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.network.FeedbackClient;
 import com.lumoren.dglabcraft.util.IssueReportBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
@@ -49,19 +49,19 @@ public class DiagnosticScreen extends Screen {
         int secondRowY = this.height - 30;
 
         this.regenerateQrButton = Button.builder(Component.translatable("button.dglabcraft.regenerate_qr"), button -> {
-            WebSocketServerManager.getInstance().generateQrUrl();
+            FeedbackClient.getInstance().retry();
         }).bounds(startX, firstRowY, BUTTON_WIDTH, BUTTON_HEIGHT).build();
         this.addRenderableWidget(this.regenerateQrButton);
 
         this.copyIssueButton = Button.builder(Component.translatable("button.dglabcraft.copy_issue_info"), button -> {
-            String report = buildIssueReport(WebSocketServerManager.getInstance());
+            String report = buildIssueReport(FeedbackClient.getInstance().view());
             this.minecraft.keyboardHandler.setClipboard(report);
             this.copyStatus = Component.translatable("status.dglabcraft.issue_info_copied").withStyle(ChatFormatting.GREEN);
         }).bounds(startX + BUTTON_WIDTH + BUTTON_GAP, firstRowY, BUTTON_WIDTH, BUTTON_HEIGHT).build();
         this.addRenderableWidget(this.copyIssueButton);
 
         this.silenceButton = Button.builder(Component.translatable("button.dglabcraft.stop_feedback_now"), button -> {
-            WebSocketServerManager.getInstance().safeSilenceAll();
+            FeedbackClient.getInstance().silence();
         }).bounds(startX, secondRowY, BUTTON_WIDTH, BUTTON_HEIGHT).build();
         this.addRenderableWidget(this.silenceButton);
 
@@ -74,7 +74,7 @@ public class DiagnosticScreen extends Screen {
     public void render(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
         this.renderBackground(guiGraphics, pMouseX, pMouseY, pPartialTick);
 
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
+        FeedbackClient.View server = FeedbackClient.getInstance().view();
         int centerX = this.width / 2;
         int contentX = centerX - CONTENT_WIDTH / 2;
         int y = 20;
@@ -111,7 +111,7 @@ public class DiagnosticScreen extends Screen {
         renderScrollBar(guiGraphics, contentX + CONTENT_WIDTH + 8, viewportTop, viewportBottom, contentHeight);
     }
 
-    private List<Component> buildConnectionLines(WebSocketServerManager server) {
+    private List<Component> buildConnectionLines(FeedbackClient.View server) {
         List<Component> lines = new ArrayList<>();
 
         if (server.isConnected()) {
@@ -131,7 +131,7 @@ public class DiagnosticScreen extends Screen {
         return lines;
     }
 
-    private List<Component> buildChannelLines(WebSocketServerManager server, String channel) {
+    private List<Component> buildChannelLines(FeedbackClient.View server, String channel) {
         List<Component> lines = new ArrayList<>();
         boolean active = server.isChannelRuntimeActive(channel);
         int intensity = server.getChannelRuntimeIntensity(channel);
@@ -154,7 +154,7 @@ public class DiagnosticScreen extends Screen {
         return lines;
     }
 
-    private List<Component> buildRuntimeLines(WebSocketServerManager server) {
+    private List<Component> buildRuntimeLines(FeedbackClient.View server) {
         List<Component> lines = new ArrayList<>();
 
         if (!server.isConnected()) {
@@ -183,7 +183,7 @@ public class DiagnosticScreen extends Screen {
         return lines;
     }
 
-    private List<Component> buildDetailLines(WebSocketServerManager server) {
+    private List<Component> buildDetailLines(FeedbackClient.View server) {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.translatable("diagnostic.dglabcraft.detail.address", server.resolveConnectionHost(), server.getPort()).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("diagnostic.dglabcraft.detail.service", statusKey(server.isRunning())).withStyle(ChatFormatting.GRAY));
@@ -204,7 +204,7 @@ public class DiagnosticScreen extends Screen {
         return lines;
     }
 
-    private String buildIssueReport(WebSocketServerManager server) {
+    private String buildIssueReport(FeedbackClient.View server) {
         IssueReportBuilder.EnvironmentInfo environment = new IssueReportBuilder.EnvironmentInfo(
             modVersion("dglabcraft"),
             SharedConstants.getCurrentVersion().getName(),
@@ -239,7 +239,7 @@ public class DiagnosticScreen extends Screen {
         );
     }
 
-    private IssueReportBuilder.ChannelInfo channelInfo(WebSocketServerManager server, String channel, String status, int intensity) {
+    private IssueReportBuilder.ChannelInfo channelInfo(FeedbackClient.View server, String channel, String status, int intensity) {
         return new IssueReportBuilder.ChannelInfo(
             channel,
             status,
@@ -262,7 +262,7 @@ public class DiagnosticScreen extends Screen {
         return Component.translatable(enabled ? "status.dglabcraft.started" : "status.dglabcraft.stopped");
     }
 
-    private Component bindStatus(WebSocketServerManager server) {
+    private Component bindStatus(FeedbackClient.View server) {
         if (server.isConnected()) {
             return Component.translatable("status.dglabcraft.completed");
         }
@@ -272,7 +272,7 @@ public class DiagnosticScreen extends Screen {
         return Component.translatable("status.dglabcraft.incomplete");
     }
 
-    private String formatWaveformDetail(WebSocketServerManager server, String channel) {
+    private String formatWaveformDetail(FeedbackClient.View server, String channel) {
         String waveform = server.getChannelRuntimeWaveform(channel);
         long remainingMillis = server.getChannelRuntimeRemainingMillis(channel);
         if (waveform == null || waveform.isBlank()) {
@@ -281,7 +281,7 @@ public class DiagnosticScreen extends Screen {
         return ", waveform=" + waveform + ", remaining=" + formatSeconds(remainingMillis);
     }
 
-    private List<RenderLine> buildRenderLines(WebSocketServerManager server) {
+    private List<RenderLine> buildRenderLines(FeedbackClient.View server) {
         List<RenderLine> lines = new ArrayList<>();
         addSection(lines, Component.translatable("section.dglabcraft.connection_status"), buildConnectionLines(server));
         addSection(lines, Component.translatable("section.dglabcraft.channel_status", "A"), buildChannelLines(server, "A"));
@@ -327,7 +327,7 @@ public class DiagnosticScreen extends Screen {
         return super.mouseScrolled(pMouseX, pMouseY, pScrollX, pScrollY);
     }
 
-    private Component toPlainDetail(WebSocketServerManager.EffectSource source, String detail) {
+    private Component toPlainDetail(com.lumoren.dglabcraft.feedback.Effect.Source source, String detail) {
         return switch (source) {
             case DAMAGE -> switch (normalize(detail)) {
                 case "lava" -> Component.translatable("effect.dglabcraft.damage.lava");
