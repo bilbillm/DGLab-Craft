@@ -59,11 +59,20 @@ public final class RelayConnection implements DeviceLink {
             socket = next;
             next.setConnectionLostTimeout(20);
             try {
+                // The legacy library accepts a caller-provided socket. Use JSSE hostname checks for WSS.
+                if ("wss".equals(endpoint.getScheme())) {
+                    javax.net.ssl.SSLSocket tls = (javax.net.ssl.SSLSocket)
+                            javax.net.ssl.SSLSocketFactory.getDefault().createSocket();
+                    javax.net.ssl.SSLParameters parameters = tls.getSSLParameters();
+                    parameters.setEndpointIdentificationAlgorithm("HTTPS");
+                    tls.setSSLParameters(parameters);
+                    next.setSocket(tls);
+                }
                 next.connect();
                 worker.schedule(() -> {
                     lost(next, true);
                 }, 8, TimeUnit.SECONDS);
-            } catch (RuntimeException error) { worker.execute(() -> lost(next)); }
+            } catch (java.io.IOException | RuntimeException error) { worker.execute(() -> lost(next)); }
         }
     }
 
