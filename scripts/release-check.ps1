@@ -107,7 +107,7 @@ else {
     }
 
     if (-not [string]::IsNullOrWhiteSpace($minecraftVersion) -and -not [string]::IsNullOrWhiteSpace($modVersion)) {
-        $expectedTags = @("v$modVersion-$minecraftVersion", "v$modVersion-$minecraftVersion-Forge")
+        $expectedTags = @("v$modVersion", "v$modVersion-$minecraftVersion")
         if ($properties.ContainsKey('neoforge_version')) {
             $expectedTags += "v$modVersion-$minecraftVersion-NeoForge"
         }
@@ -123,6 +123,9 @@ else {
         $expectedJarPath = Join-Path 'build/libs' $expectedJar
         Write-Check "Expected release jar name: $expectedJarPath"
 
+        if ($RequireBuiltJar -and -not (Test-Path -LiteralPath $expectedJarPath -PathType Leaf)) {
+            Add-Error "Required release jar is missing: $expectedJarPath"
+        }
         if (Test-Path -LiteralPath 'build/libs') {
             $jarCandidates = @(Get-ChildItem -LiteralPath 'build/libs' -File -Filter '*.jar' |
                 Where-Object {
