@@ -77,6 +77,8 @@ processResources {
     from(sourceSets.main.resources.srcDirs) {
         exclude 'mcmod.info'
         exclude 'pack.mcmeta'
+        // These clients request language files with an uppercase country code.
+        rename { name -> name.replaceFirst(/_([a-z]{2})[.]lang$/) { all, region -> '_' + region.toUpperCase(Locale.ROOT) + '.lang' } }
     }
 }
 
