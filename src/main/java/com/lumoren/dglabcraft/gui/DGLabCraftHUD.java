@@ -2,7 +2,7 @@ package com.lumoren.dglabcraft.gui;
 
 import com.lumoren.dglabcraft.ClientModEvents;
 import com.lumoren.dglabcraft.config.ModConfig;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.network.FeedbackClient;
 import com.lumoren.dglabcraft.util.WaveformManager;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.Minecraft;
@@ -48,7 +48,7 @@ public class DGLabCraftHUD {
         int screenWidth = event.getWindow().getGuiScaledWidth();
         int screenHeight = event.getWindow().getGuiScaledHeight();
         MatrixStack poseStack = event.getMatrixStack();
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
+        FeedbackClient.View server = FeedbackClient.getInstance().view();
 
         if (ModConfig.HUD_ENABLED.get()) {
             renderHudPanel(poseStack, mc.font, server, hudRect(screenWidth, screenHeight), false);
@@ -91,7 +91,7 @@ public class DGLabCraftHUD {
             OverlayLayout.WAVEFORM_WIDTH, OverlayLayout.WAVEFORM_HEIGHT, ModConfig.WAVEFORM_SCALE.get(), screenWidth, screenHeight);
     }
 
-    static void renderHudPanel(MatrixStack poseStack, FontRenderer font, WebSocketServerManager server,
+    static void renderHudPanel(MatrixStack poseStack, FontRenderer font, FeedbackClient.View server,
                                OverlayLayout.Rect rect, boolean editing) {
         drawPanel(poseStack, rect, editing);
         renderScaled(poseStack, rect, OverlayLayout.HUD_WIDTH, () -> {
@@ -113,7 +113,7 @@ public class DGLabCraftHUD {
         });
     }
 
-    static void renderWaveformPanel(MatrixStack poseStack, FontRenderer font, WebSocketServerManager server,
+    static void renderWaveformPanel(MatrixStack poseStack, FontRenderer font, FeedbackClient.View server,
                                     OverlayLayout.Rect rect, boolean editing) {
         drawPanel(poseStack, rect, editing);
         renderScaled(poseStack, rect, OverlayLayout.WAVEFORM_WIDTH, () -> {
@@ -160,7 +160,7 @@ public class DGLabCraftHUD {
         renderPulseBars(poseStack, timelineFor(channel).history(), waveX, waveY, waveWidth, waveHeight, animationTime);
     }
 
-    private static ChannelPreview channelPreview(WebSocketServerManager server, String channel) {
+    private static ChannelPreview channelPreview(FeedbackClient.View server, String channel) {
         if (!server.isConnected()) {
             return ChannelPreview.idle();
         }
