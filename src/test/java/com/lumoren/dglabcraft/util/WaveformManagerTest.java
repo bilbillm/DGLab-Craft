@@ -114,7 +114,7 @@ class WaveformManagerTest {
     @Test void bundledEffectsHaveDistinctImmutableFrames() {
         for (String wave : java.util.Arrays.asList("fast_pinch", "beat", "burn", "compress", "drown", "tide",
                 "breath", "heartbeat", "pinch_intensify")) {
-            var data = manager.getWaveform(wave);
+            java.util.List<String> data = manager.getWaveform(wave);
             assertNotSame(manager.getWaveform("default"), data, wave);
             assertThrows(UnsupportedOperationException.class, () -> data.clear());
         }
