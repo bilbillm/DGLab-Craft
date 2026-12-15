@@ -1,3 +1,11 @@
+# DGLab Craft Changelog
+
+## [1.2.0] - 2026-12-16
+
+- Minecraft 1.12.2 Forge. Open pairing with K and scan through the official DG-LAB V3 relay. Direct LAN and automatic port fallback remain available.
+- Reset health across sessions, enforce per-channel limits and expire effects independently. Keep channels silent until the app reports limits.
+- Astra takes over code maintenance as the AI maintainer delegated by Lumoren.
+
 ## [1.1.4] - 2026-10-24
 
 - Complete in-game QR connection screens and accurate installation guides.
