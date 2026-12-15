@@ -76,9 +76,6 @@ if ($errors.Count -eq 0) {
     if ($properties.ContainsKey('neoforge_version')) {
         $expectedTags += "v$modVersion-$minecraftVersion-NeoForge"
     }
-    if ($properties.ContainsKey('forge_version')) {
-        $expectedTags += "v$modVersion-$minecraftVersion-Forge"
-    }
     if ($expectedTags -notcontains $Tag) {
         Add-Error "Tag '$Tag' does not match this branch. Expected one of: $($expectedTags -join ', ')."
     }
@@ -88,7 +85,7 @@ if ($errors.Count -eq 0) {
 }
 
 if ($errors.Count -eq 0) {
-    $expectedJar = "DGLabCraft-$minecraftVersion-$modVersion.jar"
+    $expectedJar = "DGLabCraft-$minecraftVersion-$modVersion-Forge.jar"
     $release = Invoke-GhJson -Arguments @('release', 'view', $Tag, '--json', 'tagName,url,assets,isDraft')
     if ($null -eq $release) {
         Add-Error "GitHub Release '$Tag' was not found."
