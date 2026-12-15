@@ -112,10 +112,7 @@ else {
             $expectedTags += "v$modVersion-$minecraftVersion-NeoForge"
         }
 
-        if ($properties.ContainsKey('forge_version')) {
-        $expectedTags += "v$modVersion-$minecraftVersion-Forge"
-    }
-    if ($expectedTags -notcontains $Tag) {
+        if ($expectedTags -notcontains $Tag) {
             Add-Error "Tag '$Tag' does not match gradle.properties. Expected one of: $($expectedTags -join ', ')."
         }
         else {
@@ -126,6 +123,9 @@ else {
         $expectedJarPath = Join-Path 'build/libs' $expectedJar
         Write-Check "Expected release jar name: $expectedJarPath"
 
+        if ($RequireBuiltJar -and -not (Test-Path -LiteralPath $expectedJarPath -PathType Leaf)) {
+            Add-Error "Required release jar is missing: $expectedJarPath"
+        }
         if (Test-Path -LiteralPath 'build/libs') {
             $jarCandidates = @(Get-ChildItem -LiteralPath 'build/libs' -File -Filter '*.jar' |
                 Where-Object {

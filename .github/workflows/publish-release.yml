@@ -1,277 +1,83 @@
 name: Publish Release
-
 on:
   release:
     types: [published]
   workflow_dispatch:
     inputs:
-      tag:
-        description: "Existing GitHub release tag to publish"
+      target:
+        description: "One exact Minecraft-loader target to retry"
         required: true
-      release_type:
-        description: "CurseForge release type"
-        required: true
-        default: "auto"
-        type: choice
-        options:
-          - auto
-          - release
-          - beta
-          - alpha
-
+        type: string
 permissions:
-  contents: write
-
+  contents: read
 concurrency:
-  group: publish-release-${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+  group: publish-1.2.0-${{ github.event_name == 'release' && github.event.release.tag_name || inputs.target }}
   cancel-in-progress: false
-
 jobs:
-  publish:
-    name: Build and publish release assets
+  manifest:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'v1.2.0'
     runs-on: ubuntu-latest
-    env:
-      RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
-      RELEASE_TYPE_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.release_type || 'auto' }}
-      RELEASE_PRERELEASE: ${{ github.event_name == 'release' && github.event.release.prerelease || false }}
-
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
     steps:
-      - name: Validate secrets
-        env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-        run: |
-          if [ -z "${CF_API_TOKEN}" ]; then
-            echo "::error::Missing CF_API_TOKEN repository secret"
-            exit 1
-          fi
-
-      - name: Checkout release tag
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          ref: ${{ env.RELEASE_TAG }}
-
-      - name: Run release preflight checks
-        shell: pwsh
+          ref: v1.2.0
+          persist-credentials: false
+      - id: select
+        env:
+          TARGET: ${{ inputs.target }}
         run: |
-          if (Test-Path ./scripts/release-check.ps1) {
-            ./scripts/release-check.ps1 -Tag "${env:RELEASE_TAG}"
-          } else {
-            Write-Warning "scripts/release-check.ps1 is not present in this tag; skipping preflight checks."
-          }
-
-      - name: Read release metadata
-        id: meta
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          read_property() {
-            sed -n "s/^$1=//p" gradle.properties | head -n 1 | tr -d '\r'
-          }
-
-          minecraft_version="$(read_property minecraft_version)"
-          mod_version="$(read_property mod_version)"
-          if [ -z "${minecraft_version}" ] || [ -z "${mod_version}" ]; then
-            echo "::error::Could not read minecraft_version or mod_version from gradle.properties"
-            exit 1
-          fi
-
-          if grep -q '^fabric_loader_version=' gradle.properties || [ -f src/main/resources/fabric.mod.json ]; then
-            loader="Fabric"
-          elif grep -q '^neoforge_version=' gradle.properties; then
-            loader="NeoForge"
-          else
-            loader="Forge"
-          fi
-          java_version="$(sed -n 's/.*JavaLanguageVersion\.of(\([0-9][0-9]*\)).*/\1/p' build.gradle | head -n 1 | tr -d '\r')"
-          if [ -z "${java_version}" ]; then
-            if [ "${loader}" = "NeoForge" ]; then
-              java_version="21"
-            elif [[ "${minecraft_version}" =~ ^1\.(7|8|12|16)(\.|$) ]]; then
-              java_version="8"
-            else
-              java_version="17"
-            fi
-          fi
-
-          if [[ "${minecraft_version}" == 26.1* ]]; then
-            version_type="Minecraft 26.1"
-          elif [[ "${minecraft_version}" == 26.2* ]]; then
-            version_type="26.2"
-          else
-            minecraft_minor="${minecraft_version%.*}"
-            version_type="Minecraft ${minecraft_minor}"
-          fi
-          game_versions="${version_type}:${minecraft_version},Java ${java_version},${loader},Client"
-          artifact_suffix="-Forge"
-          if [ "${loader}" = "Fabric" ]; then
-            artifact_suffix="-Fabric"
-          fi
-          artifact="build/libs/DGLabCraft-${minecraft_version}-${mod_version}${artifact_suffix}.jar"
-          display_name="DGLabCraft ${mod_version} ${loader} for Minecraft ${minecraft_version}"
-
-          tag_lower="$(printf '%s' "${RELEASE_TAG}" | tr '[:upper:]' '[:lower:]')"
-          release_type="${RELEASE_TYPE_INPUT}"
-          if [ "${release_type}" = "auto" ]; then
-            if [[ "${tag_lower}" == *alpha* ]]; then
-              release_type="alpha"
-            elif [[ "${tag_lower}" == *beta* ]] || [ "${RELEASE_PRERELEASE}" = "true" ]; then
-              release_type="beta"
-            else
-              release_type="release"
-            fi
-          fi
-
-          {
-            echo "minecraft_version=${minecraft_version}"
-            echo "mod_version=${mod_version}"
-            echo "loader=${loader}"
-            echo "java_version=${java_version}"
-            echo "game_versions=${game_versions}"
-            echo "artifact=${artifact}"
-            echo "display_name=${display_name}"
-            echo "release_type=${release_type}"
-          } >> "${GITHUB_OUTPUT}"
-
-      - name: Download existing GitHub release jar
-        id: existing_artifact
+          python3 - <<'PY'
+          import json, os
+          builds = json.load(open("docs/releases/1.2.0.json"))
+          assert len(builds) == len({b["target"] for b in builds}) == 29
+          target = os.environ["TARGET"]
+          if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
+              builds = [b for b in builds if b["target"] == target]
+              assert len(builds) == 1
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print("matrix="+json.dumps({"include": builds}, separators=(",",":")), file=out)
+          PY
+  publish:
+    needs: manifest
+    name: Publish ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix: ${{ fromJSON(needs.manifest.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v1.2.0
+          persist-credentials: false
+      - name: Download exact GitHub release jar
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
+          FILE: ${{ matrix.file }}
+          SHA: ${{ matrix.sha256 }}
         run: |
-          set -euo pipefail
-
-          mkdir -p release-assets
-          if gh release download "${RELEASE_TAG}" --pattern "*.jar" --dir release-assets --clobber; then
-            mapfile -t candidates < <(
-              find release-assets -maxdepth 1 -type f -name '*.jar' \
-                ! -name '*-slim.jar' \
-                ! -name '*-sources.jar' \
-                ! -name '*-javadoc.jar' \
-                ! -name '*-dev.jar' \
-                ! -name '*-all.jar' \
-                | sort
-            )
-            if [ "${#candidates[@]}" -eq 1 ]; then
-              echo "found=true" >> "${GITHUB_OUTPUT}"
-              echo "path=${candidates[0]}" >> "${GITHUB_OUTPUT}"
-              exit 0
-            fi
-            if [ "${#candidates[@]}" -gt 1 ]; then
-              echo "::error::Found multiple existing release jar candidates"
-              printf '%s\n' "${candidates[@]}"
-              exit 1
-            fi
-          fi
-
-          echo "found=false" >> "${GITHUB_OUTPUT}"
-          echo "path=" >> "${GITHUB_OUTPUT}"
-
-      - name: Set up Java
-        if: steps.existing_artifact.outputs.found != 'true'
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: ${{ steps.meta.outputs.java_version }}
-          cache: gradle
-
-      - name: Remove local-only Gradle proxy
-        if: steps.existing_artifact.outputs.found != 'true'
-        run: |
-          sed -i '/^systemProp\.\(http\|https\)\.proxyHost=/d' gradle.properties
-          sed -i '/^systemProp\.\(http\|https\)\.proxyPort=/d' gradle.properties
-
-      - name: Build jar
-        if: steps.existing_artifact.outputs.found != 'true'
-        run: |
-          chmod +x ./gradlew
-          ./gradlew build
-
-      - name: Locate release jar
-        id: artifact
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          if [ "${{ steps.existing_artifact.outputs.found }}" = "true" ]; then
-            echo "path=${{ steps.existing_artifact.outputs.path }}" >> "${GITHUB_OUTPUT}"
-            echo "built=false" >> "${GITHUB_OUTPUT}"
-            exit 0
-          fi
-
-          artifact="${{ steps.meta.outputs.artifact }}"
-          if [ ! -f "${artifact}" ]; then
-            mapfile -t candidates < <(
-              find build/libs -maxdepth 1 -type f -name '*.jar' \
-                ! -name '*-slim.jar' \
-                ! -name '*-sources.jar' \
-                ! -name '*-javadoc.jar' \
-                ! -name '*-dev.jar' \
-                ! -name '*-all.jar' \
-                | sort
-            )
-            if [ "${#candidates[@]}" -ne 1 ]; then
-              echo "::error::Expected ${artifact}, found ${#candidates[@]} release jar candidates"
-              printf '%s\n' "${candidates[@]}"
-              exit 1
-            fi
-            artifact="${candidates[0]}"
-          fi
-
-          echo "path=${artifact}" >> "${GITHUB_OUTPUT}"
-          echo "built=true" >> "${GITHUB_OUTPUT}"
-
+          gh release download v1.2.0 --pattern "$FILE"
+          printf '%s  %s\n' "$SHA" "$FILE" | sha256sum -c -
+          unzip -tq "$FILE"
       - name: Read CurseForge changelog
         id: notes
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
         run: |
-          set -euo pipefail
-
-          version="${{ steps.meta.outputs.mod_version }}"
-          body=""
-          if [ -f changelog.txt ]; then
-            body="$(
-              awk -v version="${version}" '
-                BEGIN { in_section = 0 }
-                index($0, "## [" version "]") == 1 { in_section = 1 }
-                in_section && $0 == "---" { exit }
-                in_section && $0 ~ "^## \\[" && index($0, "## [" version "]") != 1 { exit }
-                in_section { print }
-              ' changelog.txt
-            )"
-          fi
-
-          if [ -z "${body}" ]; then
-            body="$(gh release view "${RELEASE_TAG}" --json body --jq '.body // ""' 2>/dev/null || true)"
-          fi
-          if [ -z "${body}" ]; then
-            body="Release ${RELEASE_TAG}"
-          fi
-
-          delimiter="CHANGELOG_$(date +%s%N)"
           {
-            echo "changelog<<${delimiter}"
-            printf '%s\n' "${body}"
-            echo "${delimiter}"
-          } >> "${GITHUB_OUTPUT}"
-
-      - name: Upload jar to GitHub Release
-        if: steps.artifact.outputs.built == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${RELEASE_TAG}" "${{ steps.artifact.outputs.path }}" --clobber
-
+            echo 'text<<END_DGLAB_NOTES'
+            cat docs/releases/1.2.0.md
+            echo 'END_DGLAB_NOTES'
+          } >> "$GITHUB_OUTPUT"
       - name: Upload jar to CurseForge
         uses: itsmeow/curseforge-upload@v3
         with:
           token: ${{ secrets.CF_API_TOKEN }}
           project_id: "1538053"
           game_endpoint: minecraft
-          file_path: ${{ steps.artifact.outputs.path }}
-          game_versions: ${{ steps.meta.outputs.game_versions }}
-          release_type: ${{ steps.meta.outputs.release_type }}
-          display_name: ${{ steps.meta.outputs.display_name }}
-          changelog: ${{ steps.notes.outputs.changelog }}
+          file_path: ${{ matrix.file }}
+          game_versions: ${{ matrix.category }}:${{ matrix.game }},Java ${{ matrix.java }},${{ matrix.loader }},Client
+          release_type: ${{ matrix.channel }}
+          display_name: DGLabCraft 1.2.0 ${{ matrix.loader }} for Minecraft ${{ matrix.game }}
+          changelog: ${{ steps.notes.outputs.text }}
           changelog_type: markdown
