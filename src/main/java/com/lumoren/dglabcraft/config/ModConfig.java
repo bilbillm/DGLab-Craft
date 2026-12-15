@@ -23,6 +23,7 @@ public final class ModConfig {
     public static final Value<String> WS_HOST = new Value<String>("websocket", "host", "localhost");
     public static final Value<Integer> WS_PORT = new Value<Integer>("websocket", "port", 8877);
     public static final Value<Boolean> WS_ENABLED = new Value<Boolean>("websocket", "enabled", true);
+    public static final Value<Boolean> WS_RELAY_ENABLED = new Value<Boolean>("websocket", "relayEnabled", true);
 
     public static final Value<Double> CACTUS_MULTIPLIER = new Value<Double>("fast_pinch", "cactus", 1.0D);
     public static final Value<Double> SWEETBERRY_BUSH_MULTIPLIER = new Value<Double>("fast_pinch", "sweetberrybush", 1.0D);
@@ -79,8 +80,7 @@ public final class ModConfig {
     }
 
     public static int getEffectiveMaxIntensity(int appMaxStrength) {
-        int percentage = MAX_INTENSITY_PERCENTAGE.get().intValue();
-        return appMaxStrength * percentage / 100;
+        return com.lumoren.dglabcraft.feedback.Limits.effective(appMaxStrength, MAX_INTENSITY_PERCENTAGE.get());
     }
 
     public static final class Value<T> {
