@@ -11,7 +11,7 @@ import java.nio.file.Paths;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ConnectionScreenSourceTest {
-    private static final Path SOURCE = Paths.get("src/main/java/com/lumoren/dglabcraft/gui/ConnectionScreen.java");
+    private static final Path SOURCE = Paths.get("src/main/java/com/lumoren/dglabcraft/gui/AdvancedConnectionScreen.java");
 
     @Test
     void qrTextureBlitScalesTheEntireSourceImage() throws IOException {
