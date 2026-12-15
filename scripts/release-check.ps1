@@ -107,11 +107,7 @@ else {
     }
 
     if (-not [string]::IsNullOrWhiteSpace($minecraftVersion) -and -not [string]::IsNullOrWhiteSpace($modVersion)) {
-        $isFabric = $properties.ContainsKey('fabric_loader_version') -or (Test-Path -LiteralPath 'src/main/resources/fabric.mod.json')
-        $expectedTags = @("v$modVersion-$minecraftVersion", "v$modVersion-$minecraftVersion-Forge")
-        if ($isFabric) {
-            $expectedTags += "v$modVersion-$minecraftVersion-Fabric"
-        }
+        $expectedTags = @("v$modVersion", "v$modVersion-$minecraftVersion")
         if ($properties.ContainsKey('neoforge_version')) {
             $expectedTags += "v$modVersion-$minecraftVersion-NeoForge"
         }
@@ -123,11 +119,13 @@ else {
             Write-Check "Tag matches gradle.properties."
         }
 
-        $jarLoaderSuffix = if ($isFabric) { '-Fabric' } else { '' }
-        $expectedJar = "DGLabCraft-$minecraftVersion-$modVersion$jarLoaderSuffix.jar"
+        $expectedJar = "DGLabCraft-$minecraftVersion-$modVersion-Fabric.jar"
         $expectedJarPath = Join-Path 'build/libs' $expectedJar
         Write-Check "Expected release jar name: $expectedJarPath"
 
+        if ($RequireBuiltJar -and -not (Test-Path -LiteralPath $expectedJarPath -PathType Leaf)) {
+            Add-Error "Required release jar is missing: $expectedJarPath"
+        }
         if (Test-Path -LiteralPath 'build/libs') {
             $jarCandidates = @(Get-ChildItem -LiteralPath 'build/libs' -File -Filter '*.jar' |
                 Where-Object {
@@ -156,12 +154,7 @@ else {
         else {
             $readmeText = ($readmeFiles | ForEach-Object { Get-Content -LiteralPath $_ -Raw }) -join "`n"
             if ($readmeText -notmatch [regex]::Escape($Tag) -and $readmeText -notmatch [regex]::Escape($expectedJar)) {
-                if ($isFabric) {
-                    Add-Warning "README files do not mention '$Tag' or '$expectedJar'."
-                }
-                else {
-                    Add-Error "README files do not mention '$Tag' or '$expectedJar'."
-                }
+                Add-Error "README files do not mention '$Tag' or '$expectedJar'."
             }
             else {
                 Write-Check 'README release references look current.'
