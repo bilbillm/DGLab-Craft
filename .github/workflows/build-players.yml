@@ -15,8 +15,20 @@ jobs:
       max-parallel: 10
       matrix:
         include:
+          - target: "1.7.10-Forge"
+            ref: "07835ba54fbc7865840e0b65c4092d511b93dbc6"
+            java: "8"
+            runtime: "8"
+          - target: "1.8.9-Forge"
+            ref: "4c96bffd5fea0555734d8bf906cb79bad0e087b0"
+            java: "8"
+            runtime: "8"
+          - target: "1.16.5-Forge"
+            ref: "ec0d8f92d3b633543fb09eb89a6c3db184513086"
+            java: "17"
+            runtime: "21"
           - target: "1.17.1-Forge"
-            ref: "a0c96f8c7298ff46005a083eae5c00bd311ad730"
+            ref: "5367ae27935b585c62c52a796d9f5652e843caa3"
             java: "17"
             runtime: "21"
     steps:
