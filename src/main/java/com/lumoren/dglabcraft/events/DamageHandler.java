@@ -1,6 +1,7 @@
 package com.lumoren.dglabcraft.events;
 import com.lumoren.dglabcraft.config.ModConfig;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.network.FeedbackClient;
+import com.lumoren.dglabcraft.feedback.*;
 import com.lumoren.dglabcraft.util.WaveformManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
@@ -11,7 +12,6 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 
 public class DamageHandler {
-    private final LegacyDamageHistory history = new LegacyDamageHistory();
     private volatile SourceHint sourceHint;
     private float previousFallDistance;
     private static final class SourceHint {
@@ -21,27 +21,11 @@ public class DamageHandler {
     @SubscribeEvent public void cacheSource(LivingHurtEvent event) {
         Minecraft mc = Minecraft.getMinecraft();
         if (!(event.entityLiving instanceof EntityPlayer) || mc.thePlayer == null) return;
-        if (!((EntityPlayer) event.entityLiving).getUniqueID().equals(mc.thePlayer.getUniqueID())) return;
+        if (event.entityLiving != mc.thePlayer) return;
         DamageSource source = event.source;
         if (source != null) sourceHint = new SourceHint(source.getDamageType());
     }
-    @SubscribeEvent public void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        Minecraft mc = Minecraft.getMinecraft();
-        EntityPlayer player = mc.thePlayer;
-        if (player == null || mc.theWorld == null) {
-            history.sample(null, null, 0); sourceHint = null; previousFallDistance = 0; return;
-        }
-        if (!history.sameSession(player, mc.theWorld)) { sourceHint = null; previousFallDistance = 0; }
-        float damage = history.sample(player, mc.theWorld, player.getHealth());
-        if (damage > 0) {
-            SourceHint hint = sourceHint;
-            String id = hint != null && System.nanoTime() - hint.at < 2000000000L ? hint.id : inferSource(player, mc);
-            sourceHint = null;
-            send(player, damage, normalizeDamageType(id));
-        }
-        previousFallDistance = player.fallDistance;
-    }
+
     private String inferSource(EntityPlayer player, Minecraft mc) {
         int x = (int) Math.floor(player.posX), y = (int) Math.floor(player.posY), z = (int) Math.floor(player.posZ);
         net.minecraft.block.Block block = mc.theWorld.getBlock(x, y, z);
@@ -57,18 +41,7 @@ public class DamageHandler {
         if (previousFallDistance > 3 || player.fallDistance > 3) return "fall";
         return "mob";
     }
-    private void send(EntityPlayer player, float damage, String id) {
-        WebSocketServerManager ws = WebSocketServerManager.getInstance();
-        double ratio = damage / Math.max(1.0F, player.getMaxHealth()) * 2 * getMultiplierForDamage(id);
-        String waveform = WaveformManager.getWaveformIdForDamage(id);
-        int capA = ModConfig.getEffectiveMaxIntensity(ws.getAppAMaxStrength());
-        int capB = ModConfig.getEffectiveMaxIntensity(ws.getAppBMaxStrength());
-        int a = ratio <= 0 || capA <= 0 ? 0 : Math.min(capA, Math.max(1, (int) (capA * ratio)));
-        int b = ratio <= 0 || capB <= 0 ? 0 : Math.min(capB, Math.max(1, (int) (capB * ratio)));
-        if (ModConfig.SYNC_CHANNELS.get()) ws.requestSyncedEffect(WebSocketServerManager.EffectSource.DAMAGE, id, waveform, a, b);
-        else ws.requestEffect(WebSocketServerManager.EffectSource.DAMAGE, id, "A", waveform, a);
-        FadeManager.updateDamage(a, ModConfig.SYNC_CHANNELS.get() ? b : 0);
-    }
+
     private static String normalizeDamageType(String type) {
         if (type == null) {
             return "default";
@@ -101,4 +74,53 @@ public class DamageHandler {
         return 1.0D;
     }
 
+    private final GameSession game = new GameSession();
+    private Object pairing;
+    private static float maximum = 20;
+    public static float getCurrentMaxHealth() { return maximum; }
+
+    private void resetHints() {
+        sourceHint = null; previousFallDistance = 0;
+    }
+
+    /** Called once at END_CLIENT_TICK, including ticks without a world. */
+    public void sample(Minecraft mc) {
+        FeedbackClient client = FeedbackClient.getInstance();
+        FeedbackEngine engine = client.advance();
+        com.lumoren.dglabcraft.network.DeviceLink.Snapshot link = client.observed();
+        EntityPlayer player = mc.thePlayer;
+        if (player == null || mc.theWorld == null || !player.isEntityAlive() || mc.isGamePaused() || player.getHealth() <= 0
+                || !link.connected() || (link.limits().a == 0 && link.limits().b == 0)) {
+            if (pairing != null) client.endWorld();
+            pairing = null;
+            game.enter(null, null, 0);
+            resetHints();
+            return;
+        }
+        if (pairing != link.session()) game.enter(null, null, 0);
+        pairing = link.session();
+        if (game.enter(mc.theWorld, player, player.getHealth())) {
+            client.endWorld();
+            resetHints();
+        }
+        maximum = player.getMaxHealth();
+        float loss = game.observe(player.getHealth());
+        if (loss > 0) {
+            SourceHint hint = sourceHint;
+            String raw = hint != null && System.nanoTime() - hint.at < 2000000000L ? hint.id : inferSource(player, mc);
+            sourceHint = null;
+            String id = DamageTypes.normalize(normalizeDamageType(raw));
+            engine.request(Effect.damage(id, loss, player.getMaxHealth(), getMultiplierForDamage(id)));
+        }
+        previousFallDistance = player.fallDistance;
+        game.ambient(engine, player.getHealth(), maximum, ModConfig.HEARTBEAT_THRESHOLD.get(), ModConfig.HEARTBEAT_MULTIPLIER.get());
+        if (game.tick() % 10 != 0) return;
+        boolean nether = player.dimension == -1;
+        boolean end = player.dimension == 1;
+        boolean portal = mc.theWorld.getBlock((int)Math.floor(player.posX), (int)Math.floor(player.posY), (int)Math.floor(player.posZ)) == Blocks.portal;
+        boolean coldFeet = false, coldBody = false;
+        game.environment(engine, nether ? "nether" : end ? "end" : null, portal, coldFeet, coldBody,
+                ModConfig.PORTAL_MULTIPLIER.get(), ModConfig.FREEZE_MULTIPLIER.get(),
+                nether ? ModConfig.NETHER_MULTIPLIER.get() : ModConfig.END_MULTIPLIER.get());
+    }
 }

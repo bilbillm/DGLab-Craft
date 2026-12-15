@@ -1,8 +1,8 @@
 package com.lumoren.dglabcraft.gui;
 
 import com.lumoren.dglabcraft.config.ModConfig;
-import com.lumoren.dglabcraft.events.HeartbeatHandler;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.events.DamageHandler;
+import com.lumoren.dglabcraft.network.FeedbackClient;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 
@@ -105,7 +105,7 @@ public class DGLabCraftScreen extends GuiScreen {
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
         drawCenteredString(fontRendererObj, "强度设置", width / 2, 18, 0xFFFFFF);
-        WebSocketServerManager ws = WebSocketServerManager.getInstance();
+        FeedbackClient.View ws = FeedbackClient.getInstance().view();
         String strength = ws.isConnected()
             ? "App 上限 A=" + ws.getAppAMaxStrength() + " B=" + ws.getAppBMaxStrength()
             : "App 未连接";
@@ -157,7 +157,7 @@ public class DGLabCraftScreen extends GuiScreen {
     }
 
     private int heartbeatTriggerHealth() {
-        return (int) Math.ceil(HeartbeatHandler.getCurrentMaxHealth() * ModConfig.HEARTBEAT_THRESHOLD.get() / 100.0D);
+        return (int) Math.ceil(DamageHandler.getCurrentMaxHealth() * ModConfig.HEARTBEAT_THRESHOLD.get() / 100.0D);
     }
 
     private String syncText() {

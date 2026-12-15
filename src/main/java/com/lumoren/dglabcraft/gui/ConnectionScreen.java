@@ -1,98 +1,85 @@
 package com.lumoren.dglabcraft.gui;
 
-import com.lumoren.dglabcraft.config.ModConfig;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
-import com.lumoren.dglabcraft.util.QRCodeGenerator;
+import com.lumoren.dglabcraft.network.FeedbackClient;
+import com.lumoren.dglabcraft.network.DeviceLink;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+import com.google.zxing.BarcodeFormat;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.gui.GuiTextField;
 
-import java.awt.Desktop;
-import java.io.File;
-
-public class ConnectionScreen extends GuiScreen {
-    private static final int BTN_REFRESH = 1;
-    private static final int BTN_OPEN_QR = 2;
-    private static final int BTN_RESET_IP = 3;
-    private static final int BTN_DONE = 4;
+/** Draw the current pairing token in memory. Integer module edges keep the entire quiet zone visible. */
+public final class ConnectionScreen extends GuiScreen {
     private final GuiScreen parent;
-    private GuiTextField hostField;
+    private final FeedbackClient client = FeedbackClient.getInstance();
+    private String token = "";
+    private BitMatrix matrix;
 
     public ConnectionScreen(GuiScreen parent) {
+        
         this.parent = parent;
     }
 
-    @Override
-    public void initGui() {
+    private static String tr(String key) { return net.minecraft.client.resources.I18n.format("connect.dglabcraft." + key); }
+
+    @Override public void initGui() {
+        client.start();
+        int mid = width / 2;
         buttonList.clear();
-        int centerX = width / 2;
-        String currentHost = ModConfig.WS_HOST.get();
-        hostField = new GuiTextField(fontRendererObj, centerX - 100, 92, 200, 20);
-        hostField.setMaxStringLength(128);
-        hostField.setText(currentHost == null ? "" : currentHost);
-        buttonList.add(new GuiButton(BTN_REFRESH, centerX - 100, 120, 200, 20, "刷新二维码"));
-        buttonList.add(new GuiButton(BTN_OPEN_QR, centerX - 100, 145, 200, 20, "打开二维码图片"));
-        buttonList.add(new GuiButton(BTN_RESET_IP, centerX - 100, 170, 200, 20, "自动选择 IP"));
-        buttonList.add(new GuiButton(BTN_DONE, centerX - 100, height - 30, 200, 20, "完成"));
+        buttonList.add(new GuiButton(0, mid - 135, height - 26, 88, 20, tr("settings")));
+        buttonList.add(new GuiButton(1, mid - 43, height - 26, 86, 20, net.minecraft.client.resources.I18n.format("button.dglabcraft.done")));
+        buttonList.add(new GuiButton(2, mid + 47, height - 26, 88, 20, tr("retry")));
+        buttonList.add(new GuiButton(3, mid - 135, height - 50, 132, 20, tr(client.usesRelay() ? "lan" : "relay")));
+        buttonList.add(new GuiButton(4, mid + 3, height - 50, 132, 20, tr("lan_tools")));
     }
 
-    @Override
-    protected void actionPerformed(GuiButton button) {
-        if (button.id == BTN_REFRESH) {
-            saveHost();
-            WebSocketServerManager.getInstance().generateQrUrl();
-        } else if (button.id == BTN_OPEN_QR) {
-            File qr = QRCodeGenerator.getQrCodeFile();
-            if (qr != null && qr.exists() && Desktop.isDesktopSupported()) {
-                try {
-                    Desktop.getDesktop().open(qr);
-                } catch (Exception ignored) {
-                    // best effort: the file path is printed on screen anyway
+    @Override protected void actionPerformed(GuiButton button) {
+        switch (button.id) {
+            case 0: mc.displayGuiScreen(new MainScreen()); break;
+            case 1: mc.displayGuiScreen(parent); break;
+            case 2: client.retry(); break;
+            case 3: client.useRelay(!client.usesRelay()); mc.displayGuiScreen(new ConnectionScreen(parent)); break;
+            case 4: if (client.usesRelay()) client.useRelay(false); mc.displayGuiScreen(new AdvancedConnectionScreen(this)); break;
+        }
+    }
+
+    @Override public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        drawDefaultBackground();
+        super.drawScreen(mouseX, mouseY, partialTicks);
+        DeviceLink.Snapshot link = client.connection();
+        if (!token.equals(link.qrUrl())) {
+            token = link.qrUrl();
+            matrix = null;
+            if (!token.isEmpty()) {
+                try { matrix = new QRCodeWriter().encode(token, BarcodeFormat.QR_CODE, 1, 1); }
+                catch (Exception invalid) { token = ""; }
+            }
+        }
+        int mid = width / 2;
+        int available = Math.min(width - 16, height - 97);
+        int y = 26;
+        drawCenteredString(fontRendererObj, tr("state." + link.state().name().toLowerCase(java.util.Locale.ROOT)), mid, 9, 0xFFFFFFFF);
+        if (matrix != null && available >= matrix.getWidth()) {
+            int modules = matrix.getWidth();
+            int size = modules * Math.max(1, Math.min(6, available / modules));
+            int x = mid - size / 2;
+            y += (available - size) / 2;
+            drawRect(x, y, x + size, y + size, 0xFFFFFFFF);
+            for (int row = 0; row < modules; row++) {
+                for (int col = 0; col < modules;) {
+                    if (!matrix.get(col, row)) { col++; continue; }
+                    int start = col++;
+                    while (col < modules && matrix.get(col, row)) col++;
+                    drawRect(x + size * start / modules, y + size * row / modules,
+                            x + size * col / modules, y + size * (row + 1) / modules, 0xFF000000);
                 }
             }
-        } else if (button.id == BTN_RESET_IP) {
-            hostField.setText("localhost");
-            saveHost();
-        } else if (button.id == BTN_DONE) {
-            saveHost();
-            mc.displayGuiScreen(parent);
+        } else {
+            boolean pending = link.connected() && link.limits().a == 0 && link.limits().b == 0;
+            drawCenteredString(fontRendererObj, tr(link.connected() ? (pending ? "pending" : "play") : matrix != null ? "scale" : "preparing"),
+                    mid, y + available / 2, 0xFF91EDC9);
         }
-    }
-
-    private void saveHost() {
-        String value = hostField.getText() == null ? "" : hostField.getText().trim();
-        ModConfig.WS_HOST.set(value.isEmpty() ? "localhost" : value);
-        ModConfig.save();
-    }
-
-    @Override
-    protected void keyTyped(char typedChar, int keyCode) {
-        if (hostField.textboxKeyTyped(typedChar, keyCode)) {
-            return;
-        }
-        super.keyTyped(typedChar, keyCode);
-    }
-
-    @Override
-    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) {
-        hostField.mouseClicked(mouseX, mouseY, mouseButton);
-        super.mouseClicked(mouseX, mouseY, mouseButton);
-    }
-
-    @Override
-    public void updateScreen() {
-        hostField.updateCursorCounter();
-    }
-
-    @Override
-    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        drawDefaultBackground();
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
-        drawCenteredString(fontRendererObj, "连接设置", width / 2, 30, 0xFFFFFF);
-        drawCenteredString(fontRendererObj, server.isConnected() ? "已连接" : "正在等待连接", width / 2, 52, server.isConnected() ? 0x55FF88 : 0xFFFF55);
-        drawCenteredString(fontRendererObj, "地址: " + server.resolveConnectionHost() + ":" + server.getPort(), width / 2, 70, 0xCCCCCC);
-        fontRendererObj.drawString("手动局域网 IP:", width / 2 - 100, 82, 0xAAAAAA);
-        hostField.drawTextBox();
-        super.drawScreen(mouseX, mouseY, partialTicks);
+        drawCenteredString(fontRendererObj, tr(link.connected() ? "device_hint" : client.usesRelay() ? "scan_hint" : "lan_hint"),
+                mid, height - 65, 0xFFD4E3F0);
     }
 }

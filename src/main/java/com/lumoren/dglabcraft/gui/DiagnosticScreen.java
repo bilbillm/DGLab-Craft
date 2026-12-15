@@ -1,7 +1,7 @@
 package com.lumoren.dglabcraft.gui;
 
 import com.lumoren.dglabcraft.config.ModConfig;
-import com.lumoren.dglabcraft.network.WebSocketServerManager;
+import com.lumoren.dglabcraft.network.FeedbackClient;
 import com.lumoren.dglabcraft.util.IssueReportBuilder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
@@ -35,7 +35,7 @@ public class DiagnosticScreen extends GuiScreen {
         if (button.id == BTN_COPY) {
             GuiScreen.setClipboardString(buildIssueReport());
         } else if (button.id == BTN_SILENCE) {
-            WebSocketServerManager.getInstance().safeSilenceAll();
+            FeedbackClient.getInstance().silence();
         } else if (button.id == BTN_DONE) {
             mc.displayGuiScreen(parent);
         }
@@ -67,7 +67,7 @@ public class DiagnosticScreen extends GuiScreen {
     }
 
     private List<String> buildLines() {
-        WebSocketServerManager server = WebSocketServerManager.getInstance();
+        FeedbackClient.View server = FeedbackClient.getInstance().view();
         List<String> lines = new ArrayList<String>();
         lines.add("Minecraft: 1.7.10");
         lines.add("Forge: 10.13.4.1614");
