@@ -16,29 +16,17 @@ jobs:
       matrix:
         include:
           - target: "1.7.10-Forge"
-            ref: "fd8c197c48e8fbfa9f71f6bbfff88a5f50108c2c"
+            ref: "3e02e645d53d8f973479e68d0b11f55d21d68b97"
             java: "8"
             runtime: "8"
           - target: "1.8.9-Forge"
-            ref: "85e27a7b09713a0f9e31d410013d375c1deff5d8"
+            ref: "226c2baa74649a548b53a1d1cca9caf64d3658a2"
             java: "8"
             runtime: "8"
           - target: "1.12.2-Forge"
-            ref: "08960a835eae6db7eeee9fe660325d5e0f773cff"
+            ref: "f1401dd08e313329847b088f9e2bc98959f38da9"
             java: "8"
             runtime: "8"
-          - target: "1.16.5-Forge"
-            ref: "4db1b96d1b2d1b20b5348fca5177b75a6c9d191d"
-            java: "17"
-            runtime: "21"
-          - target: "1.16.5-Fabric"
-            ref: "3eb9cb21cda4b6efc5e631ed0dcc854e8dd73c98"
-            java: "17"
-            runtime: "21"
-          - target: "1.17.1-Forge"
-            ref: "24977052adec4ffed3010b921eb06e19508e3408"
-            java: "17"
-            runtime: "21"
     steps:
       - uses: actions/checkout@v4
         with:
