@@ -35,6 +35,7 @@ public class DGLabConfig {
     public static final ConfigValue<String> WS_HOST = define("websocket.host", "localhost", value -> value);
     public static final ConfigValue<Integer> WS_PORT = define("websocket.port", 8877, Integer::parseInt);
     public static final ConfigValue<Boolean> WS_ENABLED = define("websocket.enabled", true, Boolean::parseBoolean);
+    public static final ConfigValue<Boolean> WS_RELAY_ENABLED = define("websocket.relayEnabled", true, Boolean::parseBoolean);
 
     public static final ConfigValue<Double> CACTUS_MULTIPLIER = define("fast_pinch.cactus", 1.0, Double::parseDouble);
     public static final ConfigValue<Double> SWEETBERRY_BUSH_MULTIPLIER = define("fast_pinch.sweetberrybush", 1.0, Double::parseDouble);
@@ -97,8 +98,7 @@ public class DGLabConfig {
     }
 
     public static int getEffectiveMaxIntensity(int appMaxStrength) {
-        int percentage = MAX_INTENSITY_PERCENTAGE.get().intValue();
-        return appMaxStrength * percentage / 100;
+        return com.lumoren.dglabcraft.feedback.Limits.effective(appMaxStrength, MAX_INTENSITY_PERCENTAGE.get());
     }
 
     private static void load() {
