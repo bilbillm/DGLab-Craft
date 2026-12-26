@@ -54,8 +54,9 @@ public class DGLabCraftHUD {
         @SubscribeEvent
         public static void onAddGuiOverlayLayers(AddGuiOverlayLayersEvent event) {
             event.getLayeredDraw().addAbove(
-                ForgeLayeredDraw.HOTBAR,
+                ForgeLayeredDraw.PRE_SLEEP_STACK,
                 ResourceLocation.fromNamespaceAndPath("dglabcraft", "hud"),
+                ForgeLayeredDraw.HOTBAR,
                 (guiGraphics, deltaTracker) -> renderOverlays(guiGraphics));
         }
     }

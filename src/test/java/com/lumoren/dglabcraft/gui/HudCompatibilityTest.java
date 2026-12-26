@@ -1,7 +1,10 @@
 package com.lumoren.dglabcraft.gui;
 
+import net.minecraft.client.gui.LayeredDraw;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
 import net.minecraftforge.client.event.CustomizeGuiOverlayEvent;
+import net.minecraftforge.client.gui.overlay.ForgeLayeredDraw;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import org.junit.jupiter.api.Test;
@@ -13,6 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 class HudCompatibilityTest {
@@ -43,6 +48,22 @@ class HudCompatibilityTest {
     @Test
     void currentForgeRegistersOnlyTheOriginalLayerListener() throws Exception {
         assertRegistration(DGLabCraftHUD.class, List.of(AddGuiOverlayLayersEvent.class), List.of());
+    }
+
+    @Test
+    void hudIsAddedToTheStackThatOwnsTheVanillaHotbar() {
+        ForgeLayeredDraw root = new ForgeLayeredDraw(ForgeLayeredDraw.VANILLA_ROOT);
+        ForgeLayeredDraw preSleep = new ForgeLayeredDraw(ForgeLayeredDraw.PRE_SLEEP_STACK);
+        LayeredDraw.Layer hotbar = (graphics, time) -> {};
+        preSleep.add(ForgeLayeredDraw.HOTBAR, hotbar);
+        root.add(ForgeLayeredDraw.PRE_SLEEP_STACK, preSleep, () -> true);
+
+        DGLabCraftHUD.LayeredHud.onAddGuiOverlayLayers(new AddGuiOverlayLayersEvent(root));
+
+        ResourceLocation hud = ResourceLocation.fromNamespaceAndPath("dglabcraft", "hud");
+        assertSame(hotbar, preSleep.getLayer(ForgeLayeredDraw.HOTBAR));
+        assertNotNull(preSleep.getLayer(hud));
+        assertNull(root.getLayer(hud));
     }
 
     private static void assertRegistration(Class<?> hud, List<Class<?>> modEvents, List<Class<?>> gameEvents)

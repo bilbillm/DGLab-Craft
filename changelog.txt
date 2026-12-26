@@ -4,6 +4,7 @@
 
 - Fix the same startup failure on early Forge 52 builds by restoring the public no-argument mod constructor (#28).
 - Use the legacy HUD rendering event when Forge lacks the newer overlay layer API.
+- Restore the status and waveform panels on modern Forge 52 by registering the HUD above the hotbar in its own stack.
 
 ## [1.2.0] - 2026-12-16
 
