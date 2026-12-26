@@ -1,6 +1,6 @@
 """Check the player jar and create an unambiguous public filename."""
 from pathlib import Path
-import hashlib, json, sys, zipfile, shutil, xml.etree.ElementTree as ET
+import hashlib, json, subprocess, sys, zipfile, shutil, xml.etree.ElementTree as ET
 target = sys.argv[1]
 game, loader = target.split('-')
 props = dict(line.split('=', 1) for line in Path('gradle.properties').read_text(encoding='utf8').splitlines() if '=' in line)
@@ -30,9 +30,14 @@ with zipfile.ZipFile(jar) as z:
         meta = next(x for x in ('META-INF/mods.toml','META-INF/neoforge.mods.toml','mcmod.info') if x in names)
         data = z.read(meta).decode()
         assert version in data or ('$'+'{file.jarVersion}' in data and version in z.read('META-INF/MANIFEST.MF').decode()), data[:200]
+if loader == 'Forge':
+    # Older FML looks up this exact entry point in the distributed (remapped) JAR.
+    entry = 'com.lumoren.dglabcraft.DGLabCraft'
+    api = subprocess.check_output(['javap', '-public', '-classpath', str(jar), entry], text=True)
+    assert f'public {entry}();' in {line.strip() for line in api.splitlines()}, target
 results = [ET.parse(x).getroot() for x in Path('build/test-results').rglob('TEST-*.xml')]
 tests = sum(int(x.attrib['tests']) - int(x.attrib['skipped']) for x in results)
-assert tests > 35 and all(not int(x.attrib['failures']) and not int(x.attrib['errors']) for x in results), tests
+assert tests > 35 and all(not int(x.attrib['skipped']) and not int(x.attrib['failures']) and not int(x.attrib['errors']) for x in results), tests
 out = Path('distribution')
 out.mkdir(exist_ok=True)
 dest = out / f'DGLabCraft-{game}-{version}-{loader}.jar'
