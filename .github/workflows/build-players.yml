@@ -70,7 +70,7 @@ jobs:
             java: "21"
             runtime: "21"
           - target: "1.21.1-Forge"
-            ref: "84ea919ea5185377c6fc4b285a38df050a5b6d4b"
+            ref: "f35d1d7706a2eb1acc4c8f24c64fc387ebc0d8e4"
             java: "21"
             runtime: "21"
           - target: "1.21.1-NeoForge"
