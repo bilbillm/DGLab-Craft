@@ -1,5 +1,9 @@
 # DGLab Craft Changelog
 
+## [1.2.1] - 2026-12-26
+
+- Fix the same startup failure on early Forge 52 builds by restoring the public no-argument mod constructor (#28).
+
 ## [1.2.0] - 2026-12-16
 
 - Minecraft 1.21.1 Forge. Open pairing with K and scan through the official DG-LAB V3 relay. Direct LAN and automatic port fallback remain available.
