@@ -1,5 +1,9 @@
 # DGLab Craft Changelog
 
+## [1.2.1] - 2026-12-26
+
+- Fix startup on older Forge 43 builds, including 43.3.5, by restoring the public no-argument mod constructor (#28).
+
 ## [1.2.0] - 2026-12-16
 
 - Minecraft 1.19.2 Forge. Open pairing with K and scan through the official DG-LAB V3 relay. Direct LAN and automatic port fallback remain available.
