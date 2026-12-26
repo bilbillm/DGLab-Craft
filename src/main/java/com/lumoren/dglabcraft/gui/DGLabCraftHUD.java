@@ -9,11 +9,11 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
+import net.minecraftforge.client.event.CustomizeGuiOverlayEvent;
 import net.minecraftforge.client.gui.overlay.ForgeLayeredDraw;
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -21,7 +21,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@Mod.EventBusSubscriber(modid = "dglabcraft", bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class DGLabCraftHUD {
     private static final int PANEL_BG = 0xCC101014;
     private static final int PANEL_BORDER = 0xAAE8D57A;
@@ -37,12 +36,36 @@ public class DGLabCraftHUD {
     private static final int TIMELINE_LIMIT = 96;
     private static final Map<String, ChannelTimeline> WAVEFORM_TIMELINES = new HashMap<>();
 
-    @SubscribeEvent
-    public static void onAddGuiOverlayLayers(AddGuiOverlayLayersEvent event) {
-        event.getLayeredDraw().addAbove(
-            ForgeLayeredDraw.HOTBAR,
-            ResourceLocation.fromNamespaceAndPath("dglabcraft", "hud"),
-            (guiGraphics, deltaTracker) -> renderOverlays(guiGraphics));
+    // Early 52.x has no layer API. FML resolves every method signature on a subscriber,
+    // so keep the optional types in a separate class and register exactly one listener.
+    public static void register(IEventBus modBus, IEventBus gameBus) {
+        ClassLoader loader = DGLabCraftHUD.class.getClassLoader();
+        try {
+            Class.forName("net.minecraftforge.client.event.AddGuiOverlayLayersEvent", false, loader);
+            Class.forName("net.minecraftforge.client.gui.overlay.ForgeLayeredDraw", false, loader);
+        } catch (ClassNotFoundException missingLayerApi) {
+            gameBus.register(LegacyHud.class);
+            return;
+        }
+        modBus.register(LayeredHud.class);
+    }
+
+    public static final class LayeredHud {
+        @SubscribeEvent
+        public static void onAddGuiOverlayLayers(AddGuiOverlayLayersEvent event) {
+            event.getLayeredDraw().addAbove(
+                ForgeLayeredDraw.HOTBAR,
+                ResourceLocation.fromNamespaceAndPath("dglabcraft", "hud"),
+                (guiGraphics, deltaTracker) -> renderOverlays(guiGraphics));
+        }
+    }
+
+    public static final class LegacyHud {
+        // Forge 52.0.0 fires this once per visible HUD frame before drawing chat.
+        @SubscribeEvent(receiveCanceled = true)
+        public static void beforeChat(CustomizeGuiOverlayEvent.Chat event) {
+            renderOverlays(event.getGuiGraphics());
+        }
     }
 
     private static void renderOverlays(GuiGraphics guiGraphics) {

@@ -3,6 +3,7 @@
 ## [1.2.1] - 2026-12-26
 
 - Fix the same startup failure on early Forge 52 builds by restoring the public no-argument mod constructor (#28).
+- Use the legacy HUD rendering event when Forge lacks the newer overlay layer API.
 
 ## [1.2.0] - 2026-12-16
 

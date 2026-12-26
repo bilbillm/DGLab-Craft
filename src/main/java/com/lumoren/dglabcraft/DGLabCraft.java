@@ -2,16 +2,20 @@ package com.lumoren.dglabcraft;
 
 import com.lumoren.dglabcraft.config.DGLabConfig;
 import com.lumoren.dglabcraft.events.DamageHandler;
+import com.lumoren.dglabcraft.gui.DGLabCraftHUD;
 import com.lumoren.dglabcraft.gui.MainScreen;
 import com.lumoren.dglabcraft.network.FeedbackClient;
 import com.lumoren.dglabcraft.gui.ConnectionScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 
 @Mod(DGLabCraft.MODID)
 public class DGLabCraft
@@ -23,6 +27,9 @@ public class DGLabCraft
     public DGLabCraft()
     {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, DGLabConfig.SPEC);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            DGLabCraftHUD.register(FMLJavaModLoadingContext.get().getModEventBus(), MinecraftForge.EVENT_BUS);
+        }
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(damage);
     }
