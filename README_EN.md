@@ -1,12 +1,12 @@
-# DGLab Craft 1.2.0 · Minecraft 1.16.5 Forge
+# DGLab Craft 1.2.1 · Minecraft 1.16.5 Forge
 
-[简体中文](README.md) · [GitHub Release](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.2.0) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/dglab-craft) · [Issues](https://github.com/bilbillm/DGLab-Craft/issues)
+[简体中文](README.md) · [GitHub Release](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.2.1) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/dglab-craft) · [Issues](https://github.com/bilbillm/DGLab-Craft/issues)
 
 Minecraft damage, low health and environment feedback for DG-LAB. Created by Lumoren. Astra is the AI code maintainer starting with 1.2.0.
 
 ## Install and pair
 
-**[Download DGLabCraft-1.16.5-1.2.0-Forge.jar](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.16.5-1.2.0-Forge.jar)** · Forge 36.2.42 · Java 8
+**[Download DGLabCraft-1.16.5-1.2.1-Forge.jar](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.16.5-1.2.1-Forge.jar)** · Forge 36.2.42 · Java 8
 
 1. Close Minecraft. Put the matching JAR in the client instance’s `mods` directory and remove the old copy. No server installation is needed.
 2. Enter a world and press **K**. Rebind the key in Controls if another mod uses it.
@@ -26,23 +26,23 @@ The HUD reports submitted output. Remote stop cannot be confirmed after a discon
 
 | Minecraft | Forge | NeoForge | Fabric |
 | --- | --- | --- | --- |
-| 1.7.10 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.7.10-1.2.0-Forge.jar) | — | — |
-| 1.8.9 | [1.2.0 Beta](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.8.9-1.2.0-Forge.jar) | — | — |
-| 1.12.2 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.12.2-1.2.0-Forge.jar) | — | — |
-| 1.16.5 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.16.5-1.2.0-Forge.jar) | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.16.5-1.2.0-Fabric.jar) |
-| 1.17.1 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.17.1-1.2.0-Forge.jar) | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.17.1-1.2.0-Fabric.jar) |
-| 1.18.2 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.18.2-1.2.0-Forge.jar) | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.18.2-1.2.0-Fabric.jar) |
-| 1.19.2 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.19.2-1.2.0-Forge.jar) | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.19.2-1.2.0-Fabric.jar) |
-| 1.20.1 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.20.1-1.2.0-Forge.jar) | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.20.1-1.2.0-Fabric.jar) |
-| 1.21.1 | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.1-1.2.0-Forge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.1-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.1-1.2.0-Fabric.jar) |
-| 1.21.4 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.4-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.4-1.2.0-Fabric.jar) |
-| 1.21.8 | — | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.8-1.2.0-Fabric.jar) |
-| 1.21.11 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.11-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-1.21.11-1.2.0-Fabric.jar) |
-| 26.1 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1-1.2.0-Fabric.jar) |
-| 26.1.1 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1.1-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1.1-1.2.0-Fabric.jar) |
-| 26.1.2 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1.2-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.1.2-1.2.0-Fabric.jar) |
-| 26.2 | — | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.2-1.2.0-NeoForge.jar) | [1.2.0](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.0/DGLabCraft-26.2-1.2.0-Fabric.jar) |
+| 1.7.10 | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.7.10-1.2.1-Forge.jar) | — | — |
+| 1.8.9 | [1.2.1 Beta](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.8.9-1.2.1-Forge.jar) | — | — |
+| 1.12.2 | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.12.2-1.2.1-Forge.jar) | — | — |
+| 1.16.5 | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.16.5-1.2.1-Forge.jar) | — | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.16.5-1.2.1-Fabric.jar) |
+| 1.17.1 | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.17.1-1.2.1-Forge.jar) | — | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.17.1-1.2.1-Fabric.jar) |
+| 1.18.2 | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.18.2-1.2.1-Forge.jar) | — | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.18.2-1.2.1-Fabric.jar) |
+| 1.19.2 | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.19.2-1.2.1-Forge.jar) | — | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.19.2-1.2.1-Fabric.jar) |
+| 1.20.1 | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.20.1-1.2.1-Forge.jar) | — | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.20.1-1.2.1-Fabric.jar) |
+| 1.21.1 | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.21.1-1.2.1-Forge.jar) | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.21.1-1.2.1-NeoForge.jar) | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.21.1-1.2.1-Fabric.jar) |
+| 1.21.4 | — | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.21.4-1.2.1-NeoForge.jar) | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.21.4-1.2.1-Fabric.jar) |
+| 1.21.8 | — | — | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.21.8-1.2.1-Fabric.jar) |
+| 1.21.11 | — | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.21.11-1.2.1-NeoForge.jar) | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-1.21.11-1.2.1-Fabric.jar) |
+| 26.1 | — | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-26.1-1.2.1-NeoForge.jar) | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-26.1-1.2.1-Fabric.jar) |
+| 26.1.1 | — | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-26.1.1-1.2.1-NeoForge.jar) | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-26.1.1-1.2.1-Fabric.jar) |
+| 26.1.2 | — | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-26.1.2-1.2.1-NeoForge.jar) | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-26.1.2-1.2.1-Fabric.jar) |
+| 26.2 | — | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-26.2-1.2.1-NeoForge.jar) | [1.2.1](https://github.com/bilbillm/DGLab-Craft/releases/download/v1.2.1/DGLabCraft-26.2-1.2.1-Fabric.jar) |
 
 ## Build
 
-JDK 21 · `./gradlew build` · `build/libs/`. The feedback core is included. Automated tests and simulated relay pairing do not establish physical-device compatibility for every build. [Build manifest](https://github.com/bilbillm/DGLab-Craft/blob/v1.2.0/docs/releases/1.2.0.json) · GPL-3.0
+JDK 21 · `./gradlew build` · `build/libs/`. The feedback core is included. Automated tests and simulated relay pairing do not establish physical-device compatibility for every build. [Build manifest](https://github.com/bilbillm/DGLab-Craft/blob/v1.2.1/docs/releases/1.2.1.json) · GPL-3.0
