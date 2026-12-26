@@ -1,5 +1,9 @@
 # DGLab Craft Changelog
 
+## [1.2.1] - 2026-12-26
+
+- Version alignment with the Forge startup fix for Minecraft 1.19.2 and 1.21.1 (#28). No runtime changes for this target.
+
 ## [1.2.0] - 2026-12-16
 
 - Minecraft 26.2 Fabric. Open pairing with K and scan through the official DG-LAB V3 relay. Direct LAN and automatic port fallback remain available.
