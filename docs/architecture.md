@@ -1,6 +1,6 @@
-# DGLab Craft 1.2.0 架构与验证
+# DGLab Craft 1.2.1 架构与验证
 
-适用范围为 Minecraft 1.20.1 Forge，基于 `7eb27ae`。其他 28 个组合复用同一份反馈核心源码，并按游戏 API 适配采样、扫码界面和配置。各安装包的源码提交、校验值和测试计数见[发布清单](releases/1.2.0.json)。[术语](../CONTEXT.md) · [原分阶段计划](refactoring-plan-2026-10-24.md)
+下文以 Minecraft 1.20.1 Forge 为例。其他 28 个组合复用同一份反馈核心源码，并按游戏 API 适配采样、扫码界面和配置。各安装包的源码提交、校验值和测试计数见[发布清单](releases/1.2.1.json)。[术语](../CONTEXT.md) · [原分阶段计划](refactoring-plan-2026-10-24.md)
 
 ## 一次伤害经过哪里
 
@@ -55,15 +55,17 @@ flowchart LR
 | 新增伤害别名或波形 | `DamageTypes`、`FeedbackSettings`、资源文件 | `DamageTypesTest`、`ModConfigTest`、`WaveformManagerTest` |
 | 改优先级、限幅、节奏或续播 | `Effect`、`GameSession`、`FeedbackEngine`、`Commands` | `FeedbackEngineTest`、`RulesTest` |
 | 改扫码、重连、端口或绑定 | `DeviceLink` 的两个适配器、`PairingTexture` | `RelayConnectionTest`、`LanConnectionTest`、`PairingCodeTest` |
+| Forge 客户端入口或 HUD | 1.19.2 和 1.21.1 的 `DGLabCraft`、1.21.1 的 `DGLabCraftHUD` | `DGLabCraftConstructorTest`、`HudCompatibilityTest`，在新旧 Forge 中检查最终 JAR |
 | 迁移到其他加载器 | 接入本地玩家采样、配置、资源和显示，复用固定版本核心 | 先运行独立核心测试，再验证对应游戏版本的构建、配对与退出 |
 
 ```powershell
 ./gradlew.bat -p feedback-core test
 ./gradlew.bat build
-./gradlew.bat relaySmoke
-./scripts/release-check.ps1 -Tag v1.2.0 -RequireBuiltJar -SkipGitHubReleaseCheck
+./scripts/release-check.ps1 -Tag v1.2.1 -RequireBuiltJar -SkipGitHubReleaseCheck
 ```
 
-本次在 Windows 下用 JDK 21 启动 Gradle，JDK 17 工具链编译 Forge。独立核心为 Java 8 字节码，未在 Java 8 运行时实测。`verifyModJar` 读取重映射后的成品，核查模组版本、核心、适配器和嵌套依赖。`relaySmoke` 是可选联网测试，使用两个模拟客户端，只发送清空与零强度。
+构建入口 `verifyModJar` 读取重映射后的成品，核查模组版本、核心、适配器和嵌套依赖。发布构建还运行 `scripts/verify-player.py`，用 `javap` 检查所有 Forge 玩家包都保留公开无参入口。JUnit 报告有跳过、错误或失败时，构建校验失败。
 
-**本轮验证**　57 项核心测试、79 项 Forge 侧测试和 1 项官方中继实连测试通过。两项回归用例在原版本上先行失败，分别覆盖未报告上限和掉落方块波形。二维码按 124、176 和 400 像素回读。尚未在游戏窗口与实体手机、设备上完成端到端验收，其他组合的自动测试见发布清单。
+Forge 43.3.5 和 52.0.0 按无参签名创建模组实例。1.19.2 和 1.21.1 通过 `ModLoadingContext.get()` 注册一次配置。1.21.1 在客户端检查图层接口是否存在，旧版只订阅 `CustomizeGuiOverlayEvent.Chat`，新版只在 `PRE_SLEEP_STACK` 的 `HOTBAR` 上方注册绘制层。将可选类型留在独立类中，避免旧版 Forge 扫描订阅者时解析不存在的方法参数。
+
+[1.2.1 验证记录](releases/1.2.1-verification.md) 区分了游戏启动、界面显示和无设备协议测试。可选的 `relaySmoke` 会连接公网中继，未用于本次验证。
