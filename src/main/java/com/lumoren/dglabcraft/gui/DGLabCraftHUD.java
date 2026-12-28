@@ -98,7 +98,7 @@ public class DGLabCraftHUD {
 
             if (!server.isConnected()) {
                 drawCentered(guiGraphics, font, Component.translatable("overlay.dglabcraft.disconnected"), centerX, 23, RED);
-                String keyName = ClientModEvents.OPEN_SETTINGS_KEY.get().getKey().getDisplayName().getString();
+                String keyName = ClientModEvents.OPEN_SETTINGS_KEY.get().getTranslatedKeyMessage().getString();
                 drawCentered(guiGraphics, font, Component.translatable("overlay.dglabcraft.open_settings_hint", keyName), centerX, 39, MUTED);
                 return;
             }

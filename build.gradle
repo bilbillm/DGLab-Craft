@@ -2,7 +2,7 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.142'
+    id 'net.neoforged.moddev' version '2.0.149'
 }
 
 version = mod_version
@@ -16,7 +16,7 @@ base {
     archivesName = "DGLabCraft-${minecraft_version}"
 }
 
-// Java 17
+// Minecraft 26.3 uses Java 25
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"

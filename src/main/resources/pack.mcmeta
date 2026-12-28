@@ -1,6 +1,7 @@
 {
     "pack": {
-        "description": "${mod_id} resources",
-        "pack_format": 34
+        "description": "DGLab Craft resources",
+        "min_format": [97, 1],
+        "max_format": [97, 1]
     }
 }

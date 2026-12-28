@@ -4,15 +4,15 @@
 
 [English Version](./README_EN.md)
 
-![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11-brightgreen)
-![NeoForge](https://img.shields.io/badge/NeoForge-21.11.44-orange)
-![Java](https://img.shields.io/badge/Java-21-red)
+![Minecraft](https://img.shields.io/badge/Minecraft-26.3-brightgreen)
+![NeoForge](https://img.shields.io/badge/NeoForge-26.3.0.119-orange)
+![Java](https://img.shields.io/badge/Java-25-red)
 ![License](https://img.shields.io/badge/License-GPL_3.0-blue)
 
 DGLab Craft 是一个 Minecraft 模组。它会把游戏里的受伤、低血量、环境变化等事件转换成 DGLab 设备反馈，并通过本地 WebSocket 和 DGLab App 连接。
 
-当前分支：`1.21.11-NeoForge`
-适配版本：Minecraft `1.21.11` / NeoForge `21.11.44+` / Java `21`
+移植目标分支：`26.3-NeoForge`
+适配版本：Minecraft `26.3` / NeoForge `26.3.0.119+` / Java `25`
 > 提醒：请优先选择与你 MC 版本完全一致的 jar；不要混装不同 Minecraft、Forge 或 NeoForge 版本。
 
 下载页面：
@@ -26,9 +26,9 @@ DGLab Craft 是一个 Minecraft 模组。它会把游戏里的受伤、低血量
 
 这个分支只适合：
 
-- Minecraft `1.21.11`
-- NeoForge `21.11.44+`
-- Java `21`
+- Minecraft `26.3`
+- NeoForge `26.3.0.119+`
+- Java `25`
 
 如果你的 Minecraft 版本不一样，请先在下面表格里找对应分支，不要混装不同 MC 版本的 jar。
 
@@ -43,19 +43,19 @@ DGLab Craft 是一个 Minecraft 模组。它会把游戏里的受伤、低血量
 
 ### 2. 在 GitHub 下载 Mod
 
-1. 打开统一 release：[`DGLabCraft-1.21.11-1.1.1.jar`](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.1)
+1. 打开 [Releases](https://github.com/bilbillm/DGLab-Craft/releases)，查找适用于 26.3 NeoForge 的发布。未发布时，见下文的构建方法。
 2. 在页面下方找到 **Assets**。
-3. 下载 `DGLabCraft-1.21.11-1.1.1.jar`。
+3. 下载 `DGLabCraft-26.3-1.1.2.jar`。
 4. 不要下载 `Source code.zip` 或 `Source code.tar.gz`，那是给开发者看的源码包，直接放进游戏不会生效。
 
 也可以从项目的 [Releases 页面](https://github.com/bilbillm/DGLab-Craft/releases) 进入，按自己的 Minecraft 版本选择 release。
 
 ### 3. 安装到 Minecraft
 
-1. 用启动器创建或选择一个 Minecraft `1.21.11` 实例。
-2. 给这个实例安装 NeoForge `21.11.44+`。
+1. 用启动器创建或选择一个 Minecraft `26.3` 实例。
+2. 给这个实例安装 NeoForge `26.3.0.119+`。
 3. 打开实例目录里的 `mods` 文件夹。常见路径是 `.minecraft/mods`。
-4. 把刚下载的 `DGLabCraft-1.21.11-1.1.1.jar` 放进去。
+4. 把刚下载的 `DGLabCraft-26.3-1.1.2.jar` 放进去。
 5. 启动游戏，进入主菜单后点“模组”列表，确认能看到 `DGLab Craft`。
 
 如果你不知道实例目录在哪：在启动器里通常可以右键实例，选择“打开文件夹”或“打开游戏目录”。
@@ -90,18 +90,16 @@ DGLab Craft 是一个 Minecraft 模组。它会把游戏里的受伤、低血量
 
 当前分支维护：
 
-- Minecraft `1.21.11`
-- NeoForge `21.11.44+`
-- Java `21`
-- Mod 版本 `1.1.1`
+- Minecraft `26.3`
+- NeoForge `26.3.0.119+`
+- Java `25`
+- Mod 版本 `1.1.2`
 
 维护多个版本时，请优先把修复放到对应 MC 版本分支。不要把 Forge 和 NeoForge 的代码直接互相覆盖，它们的事件、注册和构建方式不完全一样。
 
 ### 构建
 
 ```bash
-git clone -b 1.21.11-NeoForge https://github.com/bilbillm/DGLab-Craft.git
-cd DGLab-Craft
 ./gradlew build
 ```
 
@@ -112,8 +110,8 @@ cd DGLab-Craft
 发布前后检查：
 
 ```bash
-pwsh scripts/release-check.ps1 -Tag v1.1.1 -SkipGitHubReleaseCheck
-pwsh scripts/release-postcheck.ps1 -Tag v1.1.1
+pwsh scripts/release-check.ps1 -Tag v1.1.2-26.3-NeoForge -SkipGitHubReleaseCheck
+pwsh scripts/release-postcheck.ps1 -Tag v1.1.2-26.3-NeoForge
 ```
 
 GitHub Actions 里可以手动运行 `Release Rehearsal`，它只构建和验证发布元数据，不创建 GitHub Release，也不会上传 CurseForge。

@@ -28,8 +28,8 @@ public class DGLabCraft
         // 注册通用设置
         modEventBus.addListener(this::commonSetup);
 
-        // 注册 NeoForge 配置
-        modContainer.registerConfig(ModConfig.Type.COMMON, DGLabConfig.SPEC);
+        // LOCAL replaces COMMON in FML 12. Keep the existing file and settings.
+        modContainer.registerConfig(ModConfig.Type.LOCAL, DGLabConfig.SPEC, MODID + "-common.toml");
 
         // 注册事件总线
         NeoForge.EVENT_BUS.register(this);

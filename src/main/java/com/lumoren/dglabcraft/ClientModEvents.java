@@ -1,14 +1,13 @@
 package com.lumoren.dglabcraft;
 
 import com.google.common.base.Suppliers;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Supplier;
 
@@ -21,7 +20,7 @@ public class ClientModEvents {
     // 使用 Supplier 延迟加载 KeyMapping，确保在被请求时已实例化
     public static final Supplier<KeyMapping> OPEN_SETTINGS_KEY = Suppliers.memoize(() -> new KeyMapping(
             "key.dglabcraft.open_settings",
-            GLFW.GLFW_KEY_K,
+            InputConstants.KEY_K,
             CATEGORY
     ));
 
