@@ -50,7 +50,7 @@ dependencies {
 sourceSets {
     test {
         java.srcDirs = ['src/test/java']
-        java.include '**/feedback/*Test.java', '**/WaveformManagerTest.java'
+        java.include '**/feedback/*Test.java', '**/WaveformManagerTest.java', '**/PairingCodeFormatTest.java'
         resources.srcDirs = []
     }
 }
