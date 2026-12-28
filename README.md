@@ -4,6 +4,10 @@
 
 把受伤、低血量和环境变化转换成 DG-LAB 反馈。原作者为大肥鱼（Lumoren），从 1.2.0 起由 Astra 担任 AI 代码维护者。[查看 1.2.1 更新说明](https://github.com/bilbillm/DGLab-Craft/blob/v1.2.1/docs/releases/1.2.1.md)
 
+## 26.3 特别鸣谢
+
+感谢 [@xiaojiang233](https://github.com/xiaojiang233) 为 Minecraft 26.3 提交了 [Fabric 适配](https://github.com/bilbillm/DGLab-Craft/pull/26)和 [NeoForge 适配](https://github.com/bilbillm/DGLab-Craft/pull/27)。两份贡献为这次跨版本更新打下了基础。
+
 ## 安装与扫码
 
 **26.3 源码分支**　NeoForge 26.3.0.119 · Java 25

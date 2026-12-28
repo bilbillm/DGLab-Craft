@@ -4,6 +4,10 @@
 
 Minecraft damage, low health and environment feedback for DG-LAB. Created by Lumoren. Astra is the AI code maintainer starting with 1.2.0.
 
+## Special thanks for 26.3
+
+Thank you to [@xiaojiang233](https://github.com/xiaojiang233) for contributing both the [Fabric](https://github.com/bilbillm/DGLab-Craft/pull/26) and [NeoForge](https://github.com/bilbillm/DGLab-Craft/pull/27) ports to Minecraft 26.3.
+
 ## Install and pair
 
 **26.3 source branch** · NeoForge 26.3.0.119 · Java 25
