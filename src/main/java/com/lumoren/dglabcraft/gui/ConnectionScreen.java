@@ -3,8 +3,7 @@ package com.lumoren.dglabcraft.gui;
 import com.lumoren.dglabcraft.network.FeedbackClient;
 import com.lumoren.dglabcraft.network.DeviceLink;
 import com.google.zxing.common.BitMatrix;
-import com.google.zxing.qrcode.QRCodeWriter;
-import com.google.zxing.BarcodeFormat;
+import com.lumoren.dglabcraft.util.PairingQr;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.gui.widget.button.Button;
 import net.minecraft.client.gui.screen.Screen;
@@ -31,8 +30,12 @@ public final class ConnectionScreen extends Screen {
         addButton(new Button(mid - 135, height - 26, 88, 20, tr("settings"), b -> { minecraft.setScreen(new MainScreen()); }));
         addButton(new Button(mid - 43, height - 26, 86, 20, new TranslationTextComponent("button.dglabcraft.done"), b -> { minecraft.setScreen(parent); }));
         addButton(new Button(mid + 47, height - 26, 88, 20, tr("retry"), b -> { client.retry(); }));
-        addButton(new Button(mid - 135, height - 50, 132, 20, tr(client.usesRelay() ? "lan" : "relay"), b -> { client.useRelay(!client.usesRelay()); minecraft.setScreen(new ConnectionScreen(parent)); }));
-        addButton(new Button(mid + 3, height - 50, 132, 20, tr("lan_tools"), b -> { if (client.usesRelay()) client.useRelay(false); minecraft.setScreen(new AdvancedConnectionScreen(this)); }));
+        addButton(new Button(mid - 135, height - 50, 88, 20, tr(client.usesRelay() ? "lan_short" : "relay_short"), b -> { client.useRelay(!client.usesRelay()); minecraft.setScreen(new ConnectionScreen(parent)); }));
+        addButton(new Button(mid - 43, height - 50, 86, 20, tr(PairingCode.actionKey()), b -> {
+            PairingCode.toggle();
+            b.setMessage(tr(PairingCode.actionKey()));
+        }));
+        addButton(new Button(mid + 47, height - 50, 88, 20, tr("tools_short"), b -> { if (client.usesRelay()) client.useRelay(false); minecraft.setScreen(new AdvancedConnectionScreen(this)); }));
     }
 
     @Override public void onClose() { minecraft.setScreen(parent); }
@@ -41,12 +44,13 @@ public final class ConnectionScreen extends Screen {
         this.renderBackground(poseStack);
         super.render(poseStack, mouseX, mouseY, partialTick);
         DeviceLink.Snapshot link = client.connection();
-        if (!token.equals(link.qrUrl())) {
-            token = link.qrUrl();
+        String currentCode = PairingCode.current(link);
+        if (!token.equals(currentCode)) {
+            token = currentCode;
             matrix = null;
             if (!token.isEmpty()) {
-                try { matrix = new QRCodeWriter().encode(token, BarcodeFormat.QR_CODE, 1, 1); }
-                catch (Exception invalid) { token = ""; }
+                try { matrix = PairingQr.modules(token); }
+                catch (com.google.zxing.WriterException | RuntimeException invalid) { matrix = null; }
             }
         }
         int mid = width / 2;
