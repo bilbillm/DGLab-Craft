@@ -1,17 +1,17 @@
-# DGLab Craft — Minecraft 26.2 Fabric
+# DGLab Craft — Minecraft 26.3 Fabric
 
 [中文](README.md) · [GitHub Releases](https://github.com/bilbillm/DGLab-Craft/releases) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/dglab-craft)
 
 Haptic feedback for damage, low health and environmental events.
 
-- Branch: `26.2-Fabric`; mod version: `1.1.4`.
-- Runtime: Minecraft `26.2`, Fabric 0.19.3 / Fabric API 0.155.2+26.2, Java `25`.
-- Download: [DGLabCraft-26.2-1.1.4-Fabric.jar](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-26.2-Fabric). Download the JAR, not a source archive.
+- Branch: `26.3-Fabric`; mod version: `1.1.4`.
+- Runtime: Minecraft `26.3`, Fabric 0.19.5 / Fabric API 0.166.0+26.3, Java `25`.
+- Artifact: build this branch to obtain `build/libs/DGLabCraft-26.3-1.1.4-Fabric.jar`.
 
 ## Installation and connection
 
-1. Install the exact Minecraft and Fabric version above. Install Fabric API `0.155.2+26.2` as well.
-2. Put `DGLabCraft-26.2-1.1.4-Fabric.jar` in the selected instance's `mods` directory. Remove duplicate old versions.
+1. Install the exact Minecraft and Fabric version above. Install Fabric API `0.166.0+26.3` as well.
+2. Put `DGLabCraft-26.3-1.1.4-Fabric.jar` in the selected instance's `mods` directory. Remove duplicate old versions.
 3. Enter a world and open DGLab Craft with its configured key (default `K`). Only the client needs the device-control mod; a normal multiplayer server does not.
 4. Keep the phone and game client on the same LAN. Scan the in-game QR code using SOCKET control in DGLab App 3.x. The public game-server/FRP address is not the device endpoint.
 5. For connection failures, check Java firewall access, port `8877`, network isolation, and virtual adapters. Set the client's real LAN IPv4 in connection settings when necessary. Opening the QR image/folder remains available as a fallback.
@@ -54,6 +54,7 @@ Set the heartbeat threshold to `0` to disable heartbeat. Disable the correspondi
 | 26.1.1 | — | [1.1.2](https://github.com/bilbillm/DGLab-Craft/releases) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-26.1.1-Fabric) |
 | 26.1.2 | — | [1.1.2](https://github.com/bilbillm/DGLab-Craft/releases) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-26.1.2-Fabric) |
 | 26.2 | — | [1.1.2](https://github.com/bilbillm/DGLab-Craft/releases) | [1.1.4](https://github.com/bilbillm/DGLab-Craft/releases/tag/v1.1.4-26.2-Fabric) |
+| 26.3 | — | — | This branch (source build) |
 
 
 ## Build

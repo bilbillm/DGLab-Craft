@@ -3,6 +3,7 @@ package com.lumoren.dglabcraft.gui;
 import com.lumoren.dglabcraft.config.DGLabConfig;
 import com.lumoren.dglabcraft.network.WebSocketServerManager;
 import com.lumoren.dglabcraft.util.QRCodeGenerator;
+import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -91,7 +92,7 @@ public class ConnectionScreen extends Screen {
         this.openQrButton = Button.builder(Component.translatable("button.dglabcraft.open_qr_image"), button -> {
             File qrFile = getQrCodeFile();
             if (qrFile.isFile()) {
-                net.minecraft.util.Util.getPlatform().openFile(qrFile);
+                Blaze3D.openPath(qrFile.toPath());
             }
         }).bounds(
             layout.controlButtons().get(1).x(),
@@ -105,7 +106,7 @@ public class ConnectionScreen extends Screen {
             File qrFile = getQrCodeFile();
             File qrFolder = qrFile.getParentFile();
             if (qrFolder != null && qrFolder.isDirectory()) {
-                net.minecraft.util.Util.getPlatform().openFile(qrFolder);
+                Blaze3D.openPath(qrFolder.toPath());
             }
         }).bounds(
             layout.controlButtons().get(2).x(),

@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Supplier;
 
@@ -14,8 +13,8 @@ public class ClientModEvents {
 
     private static final KeyMapping OPEN_SETTINGS_KEY_INSTANCE = new KeyMapping(
         "key.dglabcraft.open_settings",
-        InputConstants.Type.KEYSYM,
-        GLFW.GLFW_KEY_K,
+        InputConstants.Type.KEYBOARD,
+        InputConstants.KEY_K,
         CATEGORY
     );
 
