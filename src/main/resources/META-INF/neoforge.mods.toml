@@ -8,6 +8,7 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
+credits="Special thanks to xiaojiang233 for the Minecraft 26.3 NeoForge port."
 logoFile="logo.png"
 
 description="${mod_description}"

@@ -100,7 +100,9 @@ public class MainScreen extends Screen {
         super.extractRenderState(guiGraphics, pMouseX, pMouseY, pPartialTick);
 
         int centerX = this.width / 2;
-        guiGraphics.centeredText(this.font, Component.literal("DGLab Craft"), centerX, 30, 0xFFFFFF);
+        guiGraphics.centeredText(this.font, Component.literal("DGLab Craft"), centerX, 16, 0xFFFFFFFF);
+        guiGraphics.centeredText(this.font,
+            Component.translatable("credits.dglabcraft.port_26_3", "@xiaojiang233"), centerX, 32, 0xFFA9D9EF);
 
         FeedbackClient.View server = FeedbackClient.getInstance().view();
         Component statusText;
