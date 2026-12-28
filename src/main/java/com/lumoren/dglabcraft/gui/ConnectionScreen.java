@@ -3,8 +3,7 @@ package com.lumoren.dglabcraft.gui;
 import com.lumoren.dglabcraft.network.FeedbackClient;
 import com.lumoren.dglabcraft.network.DeviceLink;
 import com.google.zxing.common.BitMatrix;
-import com.google.zxing.qrcode.QRCodeWriter;
-import com.google.zxing.BarcodeFormat;
+import com.lumoren.dglabcraft.util.PairingQr;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -30,8 +29,12 @@ public final class ConnectionScreen extends Screen {
         addRenderableWidget(Button.builder(tr("settings"), b -> { minecraft.setScreen(new MainScreen()); }).bounds(mid - 135, height - 26, 88, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("button.dglabcraft.done"), b -> { minecraft.setScreen(parent); }).bounds(mid - 43, height - 26, 86, 20).build());
         addRenderableWidget(Button.builder(tr("retry"), b -> { client.retry(); }).bounds(mid + 47, height - 26, 88, 20).build());
-        addRenderableWidget(Button.builder(tr(client.usesRelay() ? "lan" : "relay"), b -> { client.useRelay(!client.usesRelay()); minecraft.setScreen(new ConnectionScreen(parent)); }).bounds(mid - 135, height - 50, 132, 20).build());
-        addRenderableWidget(Button.builder(tr("lan_tools"), b -> { if (client.usesRelay()) client.useRelay(false); minecraft.setScreen(new AdvancedConnectionScreen(this)); }).bounds(mid + 3, height - 50, 132, 20).build());
+        addRenderableWidget(Button.builder(tr(client.usesRelay() ? "lan_short" : "relay_short"), b -> { client.useRelay(!client.usesRelay()); minecraft.setScreen(new ConnectionScreen(parent)); }).bounds(mid - 135, height - 50, 88, 20).build());
+        addRenderableWidget(Button.builder(tr(PairingCode.actionKey()), b -> {
+            PairingCode.toggle();
+            b.setMessage(tr(PairingCode.actionKey()));
+        }).bounds(mid - 43, height - 50, 86, 20).build());
+        addRenderableWidget(Button.builder(tr("tools_short"), b -> { if (client.usesRelay()) client.useRelay(false); minecraft.setScreen(new AdvancedConnectionScreen(this)); }).bounds(mid + 47, height - 50, 88, 20).build());
     }
 
     @Override public void onClose() { minecraft.setScreen(parent); }
@@ -40,12 +43,13 @@ public final class ConnectionScreen extends Screen {
         this.renderBackground(guiGraphics, pMouseX, pMouseY, pPartialTick);
         super.render(guiGraphics, pMouseX, pMouseY, pPartialTick);
         DeviceLink.Snapshot link = client.connection();
-        if (!token.equals(link.qrUrl())) {
-            token = link.qrUrl();
+        String currentCode = PairingCode.current(link);
+        if (!token.equals(currentCode)) {
+            token = currentCode;
             matrix = null;
             if (!token.isEmpty()) {
-                try { matrix = new QRCodeWriter().encode(token, BarcodeFormat.QR_CODE, 1, 1); }
-                catch (Exception invalid) { token = ""; }
+                try { matrix = PairingQr.modules(token); }
+                catch (com.google.zxing.WriterException | RuntimeException invalid) { matrix = null; }
             }
         }
         int mid = width / 2;
