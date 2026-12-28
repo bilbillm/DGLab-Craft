@@ -3,8 +3,7 @@ package com.lumoren.dglabcraft.gui;
 import com.lumoren.dglabcraft.network.FeedbackClient;
 import com.lumoren.dglabcraft.network.DeviceLink;
 import com.google.zxing.common.BitMatrix;
-import com.google.zxing.qrcode.QRCodeWriter;
-import com.google.zxing.BarcodeFormat;
+import com.lumoren.dglabcraft.util.PairingQr;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 
@@ -29,8 +28,9 @@ public final class ConnectionScreen extends GuiScreen {
         buttonList.add(new GuiButton(0, mid - 135, height - 26, 88, 20, tr("settings")));
         buttonList.add(new GuiButton(1, mid - 43, height - 26, 86, 20, net.minecraft.client.resources.I18n.format("button.dglabcraft.done")));
         buttonList.add(new GuiButton(2, mid + 47, height - 26, 88, 20, tr("retry")));
-        buttonList.add(new GuiButton(3, mid - 135, height - 50, 132, 20, tr(client.usesRelay() ? "lan" : "relay")));
-        buttonList.add(new GuiButton(4, mid + 3, height - 50, 132, 20, tr("lan_tools")));
+        buttonList.add(new GuiButton(3, mid - 135, height - 50, 88, 20, tr(client.usesRelay() ? "lan_short" : "relay_short")));
+        buttonList.add(new GuiButton(5, mid - 43, height - 50, 86, 20, tr(PairingCode.actionKey())));
+        buttonList.add(new GuiButton(4, mid + 47, height - 50, 88, 20, tr("tools_short")));
     }
 
     @Override protected void actionPerformed(GuiButton button) {
@@ -40,6 +40,7 @@ public final class ConnectionScreen extends GuiScreen {
             case 2: client.retry(); break;
             case 3: client.useRelay(!client.usesRelay()); mc.displayGuiScreen(new ConnectionScreen(parent)); break;
             case 4: if (client.usesRelay()) client.useRelay(false); mc.displayGuiScreen(new AdvancedConnectionScreen(this)); break;
+            case 5: PairingCode.toggle(); button.displayString = tr(PairingCode.actionKey()); break;
         }
     }
 
@@ -47,12 +48,13 @@ public final class ConnectionScreen extends GuiScreen {
         drawDefaultBackground();
         super.drawScreen(mouseX, mouseY, partialTicks);
         DeviceLink.Snapshot link = client.connection();
-        if (!token.equals(link.qrUrl())) {
-            token = link.qrUrl();
+        String currentCode = PairingCode.current(link);
+        if (!token.equals(currentCode)) {
+            token = currentCode;
             matrix = null;
             if (!token.isEmpty()) {
-                try { matrix = new QRCodeWriter().encode(token, BarcodeFormat.QR_CODE, 1, 1); }
-                catch (Exception invalid) { token = ""; }
+                try { matrix = PairingQr.modules(token); }
+                catch (com.google.zxing.WriterException | RuntimeException invalid) { matrix = null; }
             }
         }
         int mid = width / 2;
