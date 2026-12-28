@@ -3,12 +3,13 @@ package com.lumoren.dglabcraft.util;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.BinaryBitmap;
 import com.google.zxing.EncodeHintType;
+import com.google.zxing.MultiFormatReader;
 import com.google.zxing.RGBLuminanceSource;
 import com.google.zxing.ReaderException;
+import com.google.zxing.Result;
 import com.google.zxing.WriterException;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.common.HybridBinarizer;
-import com.google.zxing.qrcode.QRCodeReader;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import java.util.EnumMap;
@@ -60,7 +61,9 @@ public final class PairingQr {
         }
         RGBLuminanceSource source = new RGBLuminanceSource(width, width, pixels);
         try {
-            return content.equals(new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(source))).getText());
+            // Some general scanners recognize a one-dimensional barcode before they try QR.
+            Result result = new MultiFormatReader().decode(new BinaryBitmap(new HybridBinarizer(source)));
+            return result.getBarcodeFormat() == BarcodeFormat.QR_CODE && content.equals(result.getText());
         } catch (ReaderException unreadable) {
             return false;
         }
