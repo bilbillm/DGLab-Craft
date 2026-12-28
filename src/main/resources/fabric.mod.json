@@ -5,6 +5,12 @@
   "name": "${mod_name}",
   "description": "${mod_description}",
   "authors": ["${mod_authors}"],
+  "contributors": [
+    {
+      "name": "xiaojiang233",
+      "contact": { "homepage": "https://github.com/xiaojiang233" }
+    }
+  ],
   "license": "${mod_license}",
   "icon": "logo.png",
   "environment": "client",
