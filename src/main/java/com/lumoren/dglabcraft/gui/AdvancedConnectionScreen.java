@@ -144,15 +144,15 @@ public class AdvancedConnectionScreen extends Screen {
     }
 
     @Override public void tick() {
-        qr.update(FeedbackClient.getInstance().connection().qrUrl());
+        qr.update(PairingCode.current(FeedbackClient.getInstance().connection()));
     }
 
     private File exportCurrentCode() {
         var client = FeedbackClient.getInstance();
-        String token = client.connection().qrUrl();
+        String token = PairingCode.current(client.connection());
         if (token.isEmpty()) return null;
         File file = QRCodeGenerator.generateQRCode(token);
-        return token.equals(client.connection().qrUrl()) ? file : null;
+        return token.equals(PairingCode.current(client.connection())) ? file : null;
     }
 
     @Override
@@ -170,10 +170,10 @@ public class AdvancedConnectionScreen extends Screen {
             this.refreshQrButton.visible = !isConnected;
         }
         if (this.openQrButton != null) {
-            this.openQrButton.visible = !server.connection().qrUrl().isEmpty();
+            this.openQrButton.visible = !PairingCode.current(server.connection()).isEmpty();
         }
         if (this.openQrFolderButton != null) {
-            this.openQrFolderButton.visible = !server.connection().qrUrl().isEmpty();
+            this.openQrFolderButton.visible = !PairingCode.current(server.connection()).isEmpty();
         }
 
         super.render(guiGraphics, pMouseX, pMouseY, pPartialTick);
@@ -196,7 +196,7 @@ public class AdvancedConnectionScreen extends Screen {
             server.host(), server.port()), centerX, ConnectionLayout.HEADER_ADDRESS_Y, 0xAAAAAA);
 
         if (!isConnected) {
-            renderQrPanel(guiGraphics, layout, server.connection().qrUrl());
+            renderQrPanel(guiGraphics, layout, PairingCode.current(server.connection()));
             renderConnectionHelp(guiGraphics, layout);
         } else {
             this.maxHelpScroll = 0;

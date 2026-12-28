@@ -1,11 +1,7 @@
 package com.lumoren.dglabcraft.util;
 
-import com.google.zxing.BarcodeFormat;
-import com.google.zxing.EncodeHintType;
 import com.google.zxing.WriterException;
 import com.google.zxing.common.BitMatrix;
-import com.google.zxing.qrcode.QRCodeWriter;
-import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,8 +12,6 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * 二维码生成工具类
@@ -26,16 +20,11 @@ import java.util.Map;
 public class QRCodeGenerator {
     private static final Logger LOGGER = LoggerFactory.getLogger("QRCodeGenerator");
 
-    private static final int QR_SIZE = 400;
     private static final String QR_FILE_NAME = "dglab-qrcode.png";
 
-    /** Shared encoder for the in-game texture and the optional PNG export. No filesystem access. */
+    /** Optional export. In-game rendering uses the module grid directly. */
     public static BitMatrix createMatrix(String content) throws WriterException {
-        Map<EncodeHintType, Object> hints = new HashMap<>();
-        hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
-        hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
-        hints.put(EncodeHintType.MARGIN, 4);
-        return new QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, QR_SIZE, QR_SIZE, hints);
+        return PairingQr.forExport(content);
     }
 
     /**

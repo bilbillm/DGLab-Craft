@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 public class ConnectionScreen extends Screen {
     private final Screen parent;
     private final PairingTexture qr = new PairingTexture();
-    private Button retry;
+    private Button retry, format;
     private QuickConnectLayout.Layout layout;
 
     public ConnectionScreen(Screen parent) {
@@ -24,16 +24,25 @@ public class ConnectionScreen extends Screen {
             qr.close();
             FeedbackClient.getInstance().retry();
         }).bounds(width / 2 - 60, layout.qrY() + layout.qrSize() / 2 - 10, 120, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("connect.dglabcraft.options"),
+        addRenderableWidget(Button.builder(Component.translatable("connect.dglabcraft.options_short"),
             b -> minecraft.setScreen(new ConnectionOptionsScreen(this)))
-            .bounds(width / 2 - 132, layout.buttonY(), 128, 20).build());
+            .bounds(width / 2 - 135, layout.buttonY(), 88, 20).build());
+        format = addRenderableWidget(Button.builder(formatAction(), b -> {
+            PairingCode.toggle();
+            b.setMessage(formatAction());
+            tick();
+        }).bounds(width / 2 - 43, layout.buttonY(), 86, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("button.dglabcraft.done"), b -> onClose())
-            .bounds(width / 2 + 4, layout.buttonY(), 128, 20).build());
+            .bounds(width / 2 + 47, layout.buttonY(), 88, 20).build());
         tick();
+    }
+    private static Component formatAction() {
+        return Component.translatable("connect.dglabcraft." + PairingCode.actionKey());
     }
     @Override public void tick() {
         var link = FeedbackClient.getInstance().connection();
-        boolean ready = qr.update(link.qrUrl());
+        format.active = link.state() == DeviceLink.State.WAITING_FOR_APP;
+        boolean ready = qr.update(PairingCode.current(link));
         retry.visible = link.state() == DeviceLink.State.RETRYING || link.state() == DeviceLink.State.IDLE
                 || (link.state() == DeviceLink.State.WAITING_FOR_APP && !ready);
     }
@@ -51,7 +60,7 @@ public class ConnectionScreen extends Screen {
             graphics.fill(x, y, x + size, y + size, 0xA51B4332);
             graphics.drawCenteredString(font, Component.translatable("connect.dglabcraft.ready"), width / 2, y + size / 2 - 12, 0xA7F3D0);
             graphics.drawCenteredString(font, Component.translatable(pending ? "connect.dglabcraft.pending" : "connect.dglabcraft.play"), width / 2, y + size / 2 + 6, 0xFFFFFF);
-        } else if (!qr.draw(graphics, server.connection().qrUrl(), x, y, size) && !retry.visible) {
+        } else if (!qr.draw(graphics, PairingCode.current(server.connection()), x, y, size) && !retry.visible) {
             graphics.drawCenteredString(font, Component.translatable("connect.dglabcraft.preparing"), width / 2, y + size / 2, 0xAAAAAA);
         }
         Component hint = Component.translatable(connected ? "connect.dglabcraft.device_hint"

@@ -1,6 +1,6 @@
 package com.lumoren.dglabcraft.gui;
 
-import com.lumoren.dglabcraft.util.QRCodeGenerator;
+import com.lumoren.dglabcraft.util.PairingQr;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -20,7 +20,7 @@ final class PairingTexture implements AutoCloseable {
         if (current.isEmpty()) return false;
         NativeImage image = null;
         try {
-            var matrix = QRCodeGenerator.createMatrix(current);
+            var matrix = PairingQr.modules(current);
             size = matrix.getWidth();
             image = new NativeImage(size, size, true);
             for (int y = 0; y < size; y++) {
@@ -40,6 +40,12 @@ final class PairingTexture implements AutoCloseable {
 
     boolean draw(GuiGraphics graphics, String current, int x, int y, int side) {
         if (texture == null || !code.equals(current)) return false;
+        // Fit an integer number of pixels per QR module; never resample a 400px PNG.
+        int scaled = (side / size) * size;
+        if (scaled == 0) return false;
+        x += (side - scaled) / 2;
+        y += (side - scaled) / 2;
+        side = scaled;
         graphics.fill(x - 4, y - 4, x + side + 4, y + side + 4, 0xFFFFFFFF);
         graphics.blit(texture, x, y, side, side, 0.0F, 0.0F, size, size, size, size);
         return true;
