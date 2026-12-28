@@ -44,7 +44,8 @@ public class PairingCodeFormatTest {
         for (int i = 0; i <= 62; i++) {
             String address = "ws://127.0.0.1:" + (10000 + random.nextInt(50000)) + "/"
                     + new java.util.UUID(random.nextLong(), random.nextLong());
-            if (i != 1 && i != 29 && i != 36 && i != 52 && i != 62) continue;
+            // 2 and 16 also trigger UPC-E false positives in general barcode readers.
+            if (i != 1 && i != 2 && i != 16 && i != 29 && i != 36 && i != 52 && i != 62) continue;
             for (String text : new String[]{PREFIX + address, DeviceLink.Snapshot.waiting(address).qrUrl()}) {
                 BitMatrix modules = PairingQr.modules(text);
                 for (int scale = 2; scale <= 6; scale++) checkImage(modules, scale, text);
