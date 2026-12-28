@@ -5,6 +5,11 @@ message.dglabcraft.key_conflict=DGLab Craft shares a key with %s. Change it in C
 
 button.dglabcraft.done=Terminé
 connect.dglabcraft.title=Scanner pour connecter
+connect.dglabcraft.show_compatible=QR classique
+connect.dglabcraft.show_standard=QR standard
+connect.dglabcraft.lan_short=Réseau local
+connect.dglabcraft.relay_short=Relais officiel
+connect.dglabcraft.tools_short=Options LAN
 connect.dglabcraft.retry=Reconnecter
 connect.dglabcraft.options=Options avancées
 connect.dglabcraft.ready=Application connectée

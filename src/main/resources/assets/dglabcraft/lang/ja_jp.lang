@@ -5,6 +5,11 @@ message.dglabcraft.key_conflict=DGLab Craft shares a key with %s. Change it in C
 
 button.dglabcraft.done=完了
 connect.dglabcraft.title=スキャンして接続
+connect.dglabcraft.show_compatible=互換 QR に切替
+connect.dglabcraft.show_standard=標準 QR に切替
+connect.dglabcraft.lan_short=LAN に切替
+connect.dglabcraft.relay_short=公式中継
+connect.dglabcraft.tools_short=LAN 設定
 connect.dglabcraft.retry=再接続
 connect.dglabcraft.options=詳細設定
 connect.dglabcraft.ready=アプリに接続済み

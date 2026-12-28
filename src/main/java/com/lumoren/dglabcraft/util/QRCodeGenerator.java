@@ -1,11 +1,7 @@
 package com.lumoren.dglabcraft.util;
 
-import com.google.zxing.BarcodeFormat;
-import com.google.zxing.EncodeHintType;
 import com.google.zxing.WriterException;
 import com.google.zxing.common.BitMatrix;
-import com.google.zxing.qrcode.QRCodeWriter;
-import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import net.minecraft.client.Minecraft;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -16,8 +12,6 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * 二维码生成工具类
@@ -26,7 +20,6 @@ import java.util.Map;
 public class QRCodeGenerator {
     private static final Logger LOGGER = LogManager.getLogger("QRCodeGenerator");
 
-    private static final int QR_SIZE = 400;
     private static final String QR_FILE_NAME = "dglab-qrcode.png";
 
     private static File qrCodeFile = null;
@@ -38,17 +31,7 @@ public class QRCodeGenerator {
      */
     public static File generateQRCode(String content) {
         try {
-            // 创建 QR 码写入器
-            QRCodeWriter qrCodeWriter = new QRCodeWriter();
-
-            // 设置编码参数
-            Map<EncodeHintType, Object> hints = new HashMap<>();
-            hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
-            hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.H);
-            hints.put(EncodeHintType.MARGIN, 2);
-
-            // 生成 BitMatrix
-            BitMatrix bitMatrix = qrCodeWriter.encode(content, BarcodeFormat.QR_CODE, QR_SIZE, QR_SIZE, hints);
+            BitMatrix bitMatrix = PairingQr.forExport(content);
 
             // 创建图片
             int width = bitMatrix.getWidth();
