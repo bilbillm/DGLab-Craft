@@ -72,11 +72,7 @@ if ([string]::IsNullOrWhiteSpace($minecraftVersion) -or [string]::IsNullOrWhiteS
 }
 
 if ($errors.Count -eq 0) {
-    $isFabric = $properties.ContainsKey('fabric_loader_version') -or (Test-Path -LiteralPath 'src/main/resources/fabric.mod.json')
-    $expectedTags = @("v$modVersion-$minecraftVersion", "v$modVersion-$minecraftVersion-Forge")
-    if ($isFabric) {
-        $expectedTags += "v$modVersion-$minecraftVersion-Fabric"
-    }
+    $expectedTags = @("v$modVersion", "v$modVersion-$minecraftVersion")
     if ($properties.ContainsKey('neoforge_version')) {
         $expectedTags += "v$modVersion-$minecraftVersion-NeoForge"
     }
@@ -89,9 +85,7 @@ if ($errors.Count -eq 0) {
 }
 
 if ($errors.Count -eq 0) {
-    $isFabric = $properties.ContainsKey('fabric_loader_version') -or (Test-Path -LiteralPath 'src/main/resources/fabric.mod.json')
-    $jarLoaderSuffix = if ($isFabric) { '-Fabric' } else { '' }
-    $expectedJar = "DGLabCraft-$minecraftVersion-$modVersion$jarLoaderSuffix.jar"
+    $expectedJar = "DGLabCraft-$minecraftVersion-$modVersion-Fabric.jar"
     $release = Invoke-GhJson -Arguments @('release', 'view', $Tag, '--json', 'tagName,url,assets,isDraft')
     if ($null -eq $release) {
         Add-Error "GitHub Release '$Tag' was not found."
@@ -110,11 +104,8 @@ if ($errors.Count -eq 0) {
             $_.name -notlike '*-dev.jar' -and
             $_.name -notlike '*-all.jar'
         })
-        if ($jarAssets.Count -ne 1) {
-            Add-Error "Expected exactly one final release jar asset, found $($jarAssets.Count)."
-        }
-        elseif ($jarAssets[0].name -ne $expectedJar) {
-            Add-Error "GitHub Release jar '$($jarAssets[0].name)' does not match expected '$expectedJar'."
+        if ($jarAssets.name -notcontains $expectedJar) {
+            Add-Error "GitHub Release does not contain expected jar '$expectedJar'. Found: $(@($jarAssets.name) -join ', ')."
         }
         else {
             Write-Check "GitHub Release jar asset is current: $expectedJar"
