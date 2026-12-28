@@ -35,11 +35,11 @@ public class AdvancedConnectionScreen extends Screen {
     private String exported = "";
 
     private boolean currentExport() {
-        return !exported.isEmpty() && exported.equals(FeedbackClient.getInstance().connection().qrUrl());
+        return !exported.isEmpty() && exported.equals(PairingCode.current(FeedbackClient.getInstance().connection()));
     }
 
     private void exportIfReady() {
-        String url = FeedbackClient.getInstance().connection().qrUrl();
+        String url = PairingCode.current(FeedbackClient.getInstance().connection());
         if (exportPending && !url.isEmpty() && !FeedbackClient.getInstance().usesRelay()) {
             if (QRCodeGenerator.generateQRCode(url) != null) exported = url;
             exportPending = false;
